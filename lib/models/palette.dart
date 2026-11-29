@@ -24,6 +24,38 @@ class ColorPalette {
     required this.thinGreen,
     required this.announcementColors,
   });
+
+  bool get isDark => background.computeLuminance() < 0.2;
+
+  ColorPalette asDyslexiaFriendly() {
+    if (isDark) {
+      return ColorPalette(
+        name: name,
+        primary: primary,
+        secondary: const Color.fromARGB(255, 45, 48, 54),
+        background: const Color.fromARGB(255, 28, 30, 34),
+        textPrimary: const Color.fromARGB(255, 238, 232, 220),
+        textSecondary: const Color.fromARGB(255, 195, 190, 180),
+        smoke: const Color.fromARGB(255, 85, 88, 94),
+        eggWhite: const Color.fromARGB(255, 55, 58, 64),
+        thinGreen: thinGreen,
+        announcementColors: announcementColors,
+      );
+    }
+
+    return ColorPalette(
+      name: name,
+      primary: primary,
+      secondary: const Color.fromARGB(255, 240, 233, 218),
+      background: const Color.fromARGB(255, 250, 244, 232),
+      textPrimary: const Color.fromARGB(255, 32, 32, 32),
+      textSecondary: const Color.fromARGB(255, 82, 80, 75),
+      smoke: const Color.fromARGB(255, 212, 204, 190),
+      eggWhite: const Color.fromARGB(255, 235, 227, 212),
+      thinGreen: thinGreen,
+      announcementColors: announcementColors,
+    );
+  }
 }
 
 class AppPalettes {

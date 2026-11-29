@@ -33,10 +33,10 @@ class _AddClinicPageState extends State<AddClinicPage> {
     super.dispose();
   }
 
-  List<Clinic> get _filteredClinics {
+  List<Clinic> _filterClinics(List<Clinic> source) {
     final query = _searchController.text.trim().toLowerCase();
 
-    final items = sampleClinics.where((clinic) {
+    final items = source.where((clinic) {
       if (currentAccount.activeProfile.hasClinic(clinic.id)) {
         return false;
       }
@@ -91,7 +91,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
           initialMinRating: _minRating,
           initialSortByRating: _sortByRating,
           searchArea: _searchArea,
-          matchingCount: _filteredClinics.length,
+          matchingCount: _filterClinics(sampleClinics).length,
         ),
       ),
     );
@@ -310,8 +310,6 @@ class _AddClinicPageState extends State<AddClinicPage> {
   @override
   Widget build(BuildContext context) {
     final palette = currentAccount.palette;
-    final clinics = _filteredClinics;
-
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
@@ -328,7 +326,11 @@ class _AddClinicPageState extends State<AddClinicPage> {
           colour: palette.textPrimary,
         ),
       ),
-      body: Column(
+      body: StreamBuilder<List<Clinic>>(
+        stream: FirestoreService.streamClinics(),
+        builder: (context, clinicSnap) {
+          final clinics = _filterClinics(clinicSnap.data ?? sampleClinics);
+          return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
@@ -471,11 +473,12 @@ class _AddClinicPageState extends State<AddClinicPage> {
             )
           else
             Expanded(
-              child: Column(
-                children: [
-                  Stack(
+              child: Builder(
+                builder: (context) {
+                  final bool landscape = isLandscapeLayout(context);
+                  final mapPane = Stack(
                     children: [
-                      _buildMapWidget(clinics, height: 220),
+                      _buildMapWidget(clinics, height: landscape ? null : 220),
                       Positioned(
                         top: 10,
                         right: 12,
@@ -490,54 +493,78 @@ class _AddClinicPageState extends State<AddClinicPage> {
                         ),
                       ),
                     ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  );
+
+                  final listPane = Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            BetterText(
-                              text: '${clinics.length} clinics nearby',
-                              size: 16.0,
-                              weight: 600,
-                              colour: palette.textPrimary,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                BetterText(
+                                  text: '${clinics.length} clinics nearby',
+                                  size: 16.0,
+                                  weight: 600,
+                                  colour: palette.textPrimary,
+                                ),
+                                BetterText(
+                                  text: _sortByRating ? 'Highest rated first' : 'Nearest first',
+                                  size: 12.0,
+                                  colour: palette.textSecondary,
+                                ),
+                              ],
                             ),
-                            BetterText(
-                              text: _sortByRating ? 'Highest rated first' : 'Nearest first',
-                              size: 12.0,
-                              colour: palette.textSecondary,
+                            OutlinedButton.icon(
+                              onPressed: () => setState(() => _viewMode = ClinicViewMode.fullList),
+                              icon: const Icon(Icons.unfold_more, size: 16),
+                              label: const Text('Full list'),
                             ),
                           ],
                         ),
-                        OutlinedButton.icon(
-                          onPressed: () => setState(() => _viewMode = ClinicViewMode.fullList),
-                          icon: const Icon(Icons.unfold_more, size: 16),
-                          label: const Text('Full list'),
-                        ),
+                      ),
+                      Expanded(
+                        child: clinics.isEmpty
+                            ? Center(
+                                child: BetterText(
+                                  text: 'No clinics match this area or filter.',
+                                  size: 14.0,
+                                  colour: palette.textSecondary,
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount: clinics.length,
+                                itemBuilder: (context, idx) => _buildClinicRow(idx, clinics[idx]),
+                              ),
+                      ),
+                    ],
+                  );
+
+                  if (landscape) {
+                    return Row(
+                      children: [
+                        Expanded(flex: 5, child: mapPane),
+                        VerticalDivider(width: 1, thickness: 1, color: palette.smoke),
+                        Expanded(flex: 5, child: listPane),
                       ],
-                    ),
-                  ),
-                  Expanded(
-                    child: clinics.isEmpty
-                        ? Center(
-                            child: BetterText(
-                              text: 'No clinics match this area or filter.',
-                              size: 14.0,
-                              colour: palette.textSecondary,
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: clinics.length,
-                            itemBuilder: (context, idx) => _buildClinicRow(idx, clinics[idx]),
-                          ),
-                  ),
-                ],
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      mapPane,
+                      Expanded(child: listPane),
+                    ],
+                  );
+                },
               ),
             ),
         ],
+      );
+        },
       ),
     );
   }
@@ -608,152 +635,163 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BetterText(
-              text: 'Choose a search area, not your exact location.',
-              size: 15.0,
-              weight: 600,
-              colour: palette.textPrimary,
-            ),
-            const SizedBox(height: 4),
-            BetterText(
-              text: 'Tap the map or pick a general area to place your search pin.',
-              size: 13.0,
-              colour: palette.textSecondary,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _areaController,
-              onChanged: (val) => _draftArea = _draftArea.copyWith(label: val.trim().isEmpty ? 'Selected area' : val.trim()),
-              decoration: InputDecoration(
-                hintText: 'General area or neighbourhood',
-                prefixIcon: Icon(Icons.search, color: palette.textSecondary),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
+        child: ResponsivePageContainer(
+          maxWidth: 1040,
+          child: ResponsiveTwoColumn(
+            gap: 24.0,
+            left: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final preset in presetSearchAreas)
-                  ChoiceChip(
-                    label: Text(preset.label),
-                    selected: _draftArea.label == preset.label,
-                    onSelected: (_) => _selectPreset(preset),
+                BetterText(
+                  text: 'Choose a search area, not your exact location.',
+                  size: 15.0,
+                  weight: 600,
+                  colour: palette.textPrimary,
+                ),
+                const SizedBox(height: 4),
+                BetterText(
+                  text: 'Tap the map or pick a general area to place your search pin.',
+                  size: 13.0,
+                  colour: palette.textSecondary,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _areaController,
+                  style: themedTextStyle(colour: palette.textPrimary),
+                  onChanged: (val) => _draftArea = _draftArea.copyWith(label: val.trim().isEmpty ? 'Selected area' : val.trim()),
+                  decoration: InputDecoration(
+                    hintText: 'General area or neighbourhood',
+                    hintStyle: themedTextStyle(colour: palette.textSecondary),
+                    prefixIcon: Icon(Icons.search, color: palette.textSecondary),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 220,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: _draftArea.center,
-                    initialZoom: 13.0,
-                    onTap: (_, point) => _onMapTap(point),
-                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
                   children: [
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.clinicflow',
-                    ),
-                    CircleLayer(
-                      circles: buildRadiusCircles(
-                        center: _draftArea.center,
-                        radiusKm: _draftArea.radiusKm,
-                        palette: palette,
+                    for (final preset in presetSearchAreas)
+                      ChoiceChip(
+                        label: Text(preset.label),
+                        selected: _draftArea.label == preset.label,
+                        onSelected: (_) => _selectPreset(preset),
                       ),
-                    ),
-                    MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: _draftArea.center,
-                          width: 38,
-                          height: 38,
-                          child: Icon(Icons.location_pin, size: 38, color: palette.primary),
-                        ),
-                      ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    BetterText(text: 'Search radius', size: 15.0, weight: 600, colour: palette.textPrimary),
+                    BetterText(
+                      text: '${_draftArea.radiusKm.toStringAsFixed(0)} km',
+                      size: 15.0,
+                      weight: 700,
+                      colour: palette.primary,
                     ),
                   ],
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                BetterText(text: 'Search radius', size: 15.0, weight: 600, colour: palette.textPrimary),
-                BetterText(
-                  text: '${_draftArea.radiusKm.toStringAsFixed(0)} km',
-                  size: 15.0,
-                  weight: 700,
-                  colour: palette.primary,
+                Slider(
+                  value: _draftArea.radiusKm,
+                  min: 1,
+                  max: 25,
+                  divisions: 24,
+                  activeColor: palette.primary,
+                  onChanged: (val) => setState(() => _draftArea = _draftArea.copyWith(radiusKm: val)),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    BetterText(text: '1 km', size: 11.0, colour: palette.textSecondary),
+                    BetterText(text: '5 km', size: 11.0, colour: palette.textSecondary),
+                    BetterText(text: '10 km', size: 11.0, colour: palette.textSecondary),
+                    BetterText(text: '25 km', size: 11.0, colour: palette.textSecondary),
+                  ],
                 ),
               ],
             ),
-            Slider(
-              value: _draftArea.radiusKm,
-              min: 1,
-              max: 25,
-              divisions: 24,
-              activeColor: palette.primary,
-              onChanged: (val) => setState(() => _draftArea = _draftArea.copyWith(radiusKm: val)),
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            right: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BetterText(text: '1 km', size: 11.0, colour: palette.textSecondary),
-                BetterText(text: '5 km', size: 11.0, colour: palette.textSecondary),
-                BetterText(text: '10 km', size: 11.0, colour: palette.textSecondary),
-                BetterText(text: '25 km', size: 11.0, colour: palette.textSecondary),
+                SizedBox(
+                  height: isLandscapeLayout(context) ? 260 : 220,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: _draftArea.center,
+                        initialZoom: 13.0,
+                        onTap: (_, point) => _onMapTap(point),
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.example.clinicflow',
+                        ),
+                        CircleLayer(
+                          circles: buildRadiusCircles(
+                            center: _draftArea.center,
+                            radiusKm: _draftArea.radiusKm,
+                            palette: palette,
+                          ),
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            Marker(
+                              point: _draftArea.center,
+                              width: 38,
+                              height: 38,
+                              child: Icon(Icons.location_pin, size: 38, color: palette.primary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: palette.secondary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BetterText(
+                        text: 'Your exact location stays private.',
+                        size: 13.0,
+                        weight: 600,
+                        colour: palette.primary,
+                      ),
+                      BetterText(
+                        text: 'Search area is temporary and only used for finding clinics.',
+                        size: 12.0,
+                        colour: palette.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: () => Navigator.pop(context, _draftArea),
+                    style: FilledButton.styleFrom(backgroundColor: palette.primary),
+                    child: BetterText(
+                      text: 'Use this area · ${_draftArea.radiusKm.toStringAsFixed(0)} km',
+                      size: 15.0,
+                      weight: 600,
+                      colour: Colors.white,
+                    ),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: palette.secondary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BetterText(
-                    text: 'Your exact location stays private.',
-                    size: 13.0,
-                    weight: 600,
-                    colour: palette.primary,
-                  ),
-                  BetterText(
-                    text: 'Search area is temporary and only used for finding clinics.',
-                    size: 12.0,
-                    colour: palette.textSecondary,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 48,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context, _draftArea),
-                style: FilledButton.styleFrom(backgroundColor: palette.primary),
-                child: BetterText(
-                  text: 'Use this area · ${_draftArea.radiusKm.toStringAsFixed(0)} km',
-                  size: 15.0,
-                  weight: 600,
-                  colour: Colors.white,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -822,113 +860,115 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
           colour: palette.textPrimary,
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            BetterText(text: 'Clinic type', size: 15.0, weight: 600, colour: palette.textPrimary),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final item in _specialties)
-                  ChoiceChip(
-                    label: Text(item),
-                    selected: _specialty == item,
-                    selectedColor: palette.primary,
-                    labelStyle: TextStyle(
-                      color: _specialty == item ? Colors.white : palette.textPrimary,
+      body: SingleChildScrollView(
+        child: ResponsivePageContainer(
+          maxWidth: 720,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BetterText(text: 'Clinic type', size: 15.0, weight: 600, colour: palette.textPrimary),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final item in _specialties)
+                    ChoiceChip(
+                      label: Text(item),
+                      selected: _specialty == item,
+                      selectedColor: palette.primary,
+                      labelStyle: themedTextStyle(
+                        colour: _specialty == item ? Colors.white : palette.textPrimary,
+                      ),
+                      onSelected: (_) => setState(() => _specialty = item),
                     ),
-                    onSelected: (_) => setState(() => _specialty = item),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            BetterText(text: 'Minimum rating', size: 15.0, weight: 600, colour: palette.textPrimary),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                for (final entry in const [
-                  ('Any rating', 0.0),
-                  ('4.0+', 4.0),
-                  ('4.5+', 4.5),
-                ]) ...[
+                ],
+              ),
+              const SizedBox(height: 20),
+              BetterText(text: 'Minimum rating', size: 15.0, weight: 600, colour: palette.textPrimary),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final entry in const [
+                    ('Any rating', 0.0),
+                    ('4.0+', 4.0),
+                    ('4.5+', 4.5),
+                  ]) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _minRating = entry.$2),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: _minRating == entry.$2 ? palette.primary : palette.background,
+                          foregroundColor: _minRating == entry.$2 ? Colors.white : palette.textPrimary,
+                        ),
+                        child: Text(entry.$1),
+                      ),
+                    ),
+                    if (entry.$2 != 4.5) const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 20),
+              BetterText(text: 'Sort results', size: 15.0, weight: 600, colour: palette.textPrimary),
+              const SizedBox(height: 10),
+              Row(
+                children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => setState(() => _minRating = entry.$2),
+                      onPressed: () => setState(() => _sortByRating = false),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: _minRating == entry.$2 ? palette.primary : palette.background,
-                        foregroundColor: _minRating == entry.$2 ? Colors.white : palette.textPrimary,
+                        backgroundColor: !_sortByRating ? palette.primary : palette.background,
+                        foregroundColor: !_sortByRating ? Colors.white : palette.textPrimary,
                       ),
-                      child: Text(entry.$1),
+                      child: const Text('Nearest first'),
                     ),
                   ),
-                  if (entry.$2 != 4.5) const SizedBox(width: 8),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => setState(() => _sortByRating = true),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: _sortByRating ? palette.primary : palette.background,
+                        foregroundColor: _sortByRating ? Colors.white : palette.textPrimary,
+                      ),
+                      child: const Text('Highest rated'),
+                    ),
+                  ),
                 ],
-              ],
-            ),
-            const SizedBox(height: 20),
-            BetterText(text: 'Sort results', size: 15.0, weight: 600, colour: palette.textPrimary),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => _sortByRating = false),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: !_sortByRating ? palette.primary : palette.background,
-                      foregroundColor: !_sortByRating ? Colors.white : palette.textPrimary,
-                    ),
-                    child: const Text('Nearest first'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => _sortByRating = true),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: _sortByRating ? palette.primary : palette.background,
-                      foregroundColor: _sortByRating ? Colors.white : palette.textPrimary,
-                    ),
-                    child: const Text('Highest rated'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: palette.secondary,
-                borderRadius: BorderRadius.circular(10),
               ),
-              child: BetterText(
-                text: 'Searching within ${widget.searchArea.radiusKm.toStringAsFixed(0)} km of ${widget.searchArea.label}',
-                size: 13.0,
-                colour: palette.textPrimary,
-              ),
-            ),
-            const Spacer(),
-            SizedBox(
-              height: 48,
-              child: FilledButton(
-                onPressed: () => Navigator.pop(context, {
-                  'specialty': _specialty,
-                  'minRating': _minRating,
-                  'sortByRating': _sortByRating,
-                }),
-                style: FilledButton.styleFrom(backgroundColor: palette.primary),
+              const SizedBox(height: 20),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: palette.secondary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
                 child: BetterText(
-                  text: 'Apply filters',
-                  size: 15.0,
-                  weight: 600,
-                  colour: Colors.white,
+                  text: 'Searching within ${widget.searchArea.radiusKm.toStringAsFixed(0)} km of ${widget.searchArea.label}',
+                  size: 13.0,
+                  colour: palette.textPrimary,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 48,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(context, {
+                    'specialty': _specialty,
+                    'minRating': _minRating,
+                    'sortByRating': _sortByRating,
+                  }),
+                  style: FilledButton.styleFrom(backgroundColor: palette.primary),
+                  child: BetterText(
+                    text: 'Apply filters',
+                    size: 15.0,
+                    weight: 600,
+                    colour: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -998,96 +1038,110 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
           colour: palette.textPrimary,
         ),
       ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 180,
-            child: FlutterMap(
-              options: MapOptions(
-                initialCenter: widget.clinic.location,
-                initialZoom: 14.0,
-                interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.example.clinicflow',
-                ),
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: widget.clinic.location,
-                      width: 36,
-                      height: 36,
-                      child: Icon(Icons.location_pin, size: 36, color: palette.primary),
-                    ),
-                  ],
-                ),
-              ],
+      body: Builder(
+        builder: (context) {
+          final bool landscape = isLandscapeLayout(context);
+          final mapPane = FlutterMap(
+            options: MapOptions(
+              initialCenter: widget.clinic.location,
+              initialZoom: 14.0,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
             ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BetterText(
-                    text: widget.clinic.name,
-                    size: 20.0,
-                    weight: 700,
-                    colour: palette.textPrimary,
-                  ),
-                  const SizedBox(height: 4),
-                  BetterText(
-                    text: '${widget.clinic.specialty} · $distKm km away',
-                    size: 13.0,
-                    colour: palette.textSecondary,
-                  ),
-                  const SizedBox(height: 6),
-                  BetterText(
-                    text: '★ ${widget.clinic.rating} (${widget.clinic.reviewCount} reviews)',
-                    size: 13.0,
-                    colour: palette.textSecondary,
-                  ),
-                  BetterText(
-                    text: widget.clinic.hoursStatus,
-                    size: 13.0,
-                    weight: 600,
-                    colour: palette.primary,
-                  ),
-                  const SizedBox(height: 16),
-                  BetterText(text: 'Listed doctor', size: 12.0, colour: palette.textSecondary),
-                  BetterText(text: widget.clinic.doctorName, size: 14.0, weight: 500, colour: palette.textPrimary),
-                  const SizedBox(height: 12),
-                  BetterText(text: 'Address', size: 12.0, colour: palette.textSecondary),
-                  BetterText(text: widget.clinic.address, size: 14.0, weight: 500, colour: palette.textPrimary),
-                  const SizedBox(height: 12),
-                  BetterText(text: 'Contact', size: 12.0, colour: palette.textSecondary),
-                  BetterText(text: widget.clinic.phone, size: 14.0, colour: palette.textPrimary),
-                  BetterText(text: widget.clinic.email, size: 14.0, colour: palette.textPrimary),
-                  const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: _addToSelectedProfile,
-                      style: FilledButton.styleFrom(backgroundColor: palette.primary),
-                      child: BetterText(
-                        text: isAdded
-                            ? 'Added to ${currentAccount.activeProfile.name}'
-                            : 'Add clinic to ${currentAccount.activeProfile.name}',
-                        size: 15.0,
-                        weight: 600,
-                        colour: Colors.white,
-                      ),
-                    ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.example.clinicflow',
+              ),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: widget.clinic.location,
+                    width: 36,
+                    height: 36,
+                    child: Icon(Icons.location_pin, size: 36, color: palette.primary),
                   ),
                 ],
               ),
+            ],
+          );
+
+          final detailsPane = SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BetterText(
+                  text: widget.clinic.name,
+                  size: 20.0,
+                  weight: 700,
+                  colour: palette.textPrimary,
+                ),
+                const SizedBox(height: 4),
+                BetterText(
+                  text: '${widget.clinic.specialty} · $distKm km away',
+                  size: 13.0,
+                  colour: palette.textSecondary,
+                ),
+                const SizedBox(height: 6),
+                BetterText(
+                  text: '★ ${widget.clinic.rating} (${widget.clinic.reviewCount} reviews)',
+                  size: 13.0,
+                  colour: palette.textSecondary,
+                ),
+                BetterText(
+                  text: widget.clinic.hoursStatus,
+                  size: 13.0,
+                  weight: 600,
+                  colour: palette.primary,
+                ),
+                const SizedBox(height: 16),
+                BetterText(text: 'Listed doctor', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: widget.clinic.doctorName, size: 14.0, weight: 500, colour: palette.textPrimary),
+                const SizedBox(height: 12),
+                BetterText(text: 'Address', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: widget.clinic.address, size: 14.0, weight: 500, colour: palette.textPrimary),
+                const SizedBox(height: 12),
+                BetterText(text: 'Contact', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: widget.clinic.phone, size: 14.0, colour: palette.textPrimary),
+                BetterText(text: widget.clinic.email, size: 14.0, colour: palette.textPrimary),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _addToSelectedProfile,
+                    style: FilledButton.styleFrom(backgroundColor: palette.primary),
+                    child: BetterText(
+                      text: isAdded
+                          ? 'Added to ${currentAccount.activeProfile.name}'
+                          : 'Add clinic to ${currentAccount.activeProfile.name}',
+                      size: 15.0,
+                      weight: 600,
+                      colour: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+
+          if (landscape) {
+            return Row(
+              children: [
+                Expanded(flex: 5, child: mapPane),
+                VerticalDivider(width: 1, thickness: 1, color: palette.smoke),
+                Expanded(flex: 5, child: detailsPane),
+              ],
+            );
+          }
+
+          return Column(
+            children: [
+              SizedBox(height: 180, child: mapPane),
+              Expanded(child: detailsPane),
+            ],
+          );
+        },
       ),
     );
   }

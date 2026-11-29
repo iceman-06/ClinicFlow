@@ -7,10 +7,43 @@ import 'package:clinicflow/pages/client/settings_page.dart' as client_settings;
 import 'package:clinicflow/pages/staff/calendar_page.dart' as staff_calendar;
 import 'package:clinicflow/pages/staff/home_page.dart' as staff_home;
 import 'package:clinicflow/pages/staff/profiles_page.dart' as staff_profiles;
+import 'package:clinicflow/pages/staff/clinic_management_page.dart' as staff_clinic;
 import 'package:clinicflow/pages/staff/settings_page.dart' as staff_settings;
+import 'package:clinicflow/pages/staff/statistics_page.dart' as staff_stats;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+final ValueNotifier<int> appSettingsNotifier = ValueNotifier<int>(0);
+
+void notifyAppSettingsChanged() {
+  appSettingsNotifier.value++;
+}
+
+bool isLandscapeLayout(BuildContext context) {
+  final mq = MediaQuery.of(context);
+  return mq.orientation == Orientation.landscape && mq.size.width >= 600;
+}
+
+TextStyle themedTextStyle({
+  Color? colour,
+  double? size,
+  int? weight,
+  double? height,
+}) {
+  final bool dyslexia = currentAccount.dyslexiaFriendly;
+  final double baseSize = size ?? 14.0;
+  final int baseWeight = weight ?? 400;
+
+  return TextStyle(
+    color: colour ?? currentAccount.palette.textPrimary,
+    fontSize: dyslexia ? baseSize + 1.5 : baseSize,
+    fontWeight: FontWeight(dyslexia && baseWeight < 500 ? 500 : baseWeight),
+    letterSpacing: dyslexia ? 0.85 : null,
+    wordSpacing: dyslexia ? 2.2 : null,
+    height: height ?? (dyslexia ? 1.45 : null),
+  );
+}
 
 class BetterText extends StatelessWidget {
   final String text;
@@ -32,10 +65,10 @@ class BetterText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: TextStyle(
-        color: colour ?? currentAccount.palette.textPrimary,
-        fontSize: size ?? 14.0,
-        fontWeight: FontWeight(weight ?? 400),
+      style: themedTextStyle(
+        colour: colour,
+        size: size,
+        weight: weight,
       ),
       textAlign: align ?? TextAlign.start,
     );
@@ -47,19 +80,239 @@ InputDecoration themedInputDecoration({
   String? hintText,
 }) {
   final palette = currentAccount.palette;
+  final dyslexia = currentAccount.dyslexiaFriendly;
   return InputDecoration(
     labelText: labelText,
     hintText: hintText,
-    labelStyle: TextStyle(color: palette.textSecondary),
-    hintStyle: TextStyle(color: palette.textSecondary),
+    labelStyle: themedTextStyle(colour: palette.textSecondary, size: 14.0),
+    hintStyle: themedTextStyle(colour: palette.textSecondary, size: 14.0),
+    contentPadding: dyslexia
+        ? const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0)
+        : null,
     enabledBorder: OutlineInputBorder(
-      borderSide: BorderSide(color: palette.smoke),
+      borderSide: BorderSide(color: palette.smoke, width: dyslexia ? 1.5 : 1.0),
     ),
     focusedBorder: OutlineInputBorder(
-      borderSide: BorderSide(color: palette.primary, width: 1.5),
+      borderSide: BorderSide(color: palette.primary, width: dyslexia ? 2.0 : 1.5),
     ),
     border: const OutlineInputBorder(),
   );
+}
+
+class ResponsivePageContainer extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+  final EdgeInsetsGeometry? padding;
+
+  const ResponsivePageContainer({
+    super.key,
+    required this.child,
+    this.maxWidth = 1040,
+    this.padding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool landscape = isLandscapeLayout(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: Padding(
+          padding: padding ??
+              EdgeInsets.symmetric(
+                horizontal: landscape ? 24.0 : 16.0,
+                vertical: landscape ? 14.0 : 16.0,
+              ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class ResponsiveTwoColumn extends StatelessWidget {
+  final Widget left;
+  final Widget right;
+  final int leftFlex;
+  final int rightFlex;
+  final double gap;
+
+  const ResponsiveTwoColumn({
+    super.key,
+    required this.left,
+    required this.right,
+    this.leftFlex = 1,
+    this.rightFlex = 1,
+    this.gap = 24.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isLandscapeLayout(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          left,
+          SizedBox(height: gap),
+          right,
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: leftFlex, child: left),
+        SizedBox(width: gap),
+        Expanded(flex: rightFlex, child: right),
+      ],
+    );
+  }
+}
+
+class ResponsiveNavigationScaffold extends StatelessWidget {
+  final String currentPage;
+  final String title;
+  final Widget body;
+  final List<Widget>? appBarActions;
+
+  const ResponsiveNavigationScaffold({
+    super.key,
+    required this.currentPage,
+    required this.title,
+    required this.body,
+    this.appBarActions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = currentAccount.palette;
+    final bool landscape = isLandscapeLayout(context);
+
+    return Scaffold(
+      backgroundColor: palette.background,
+      appBar: AppBar(
+        backgroundColor: palette.background,
+        elevation: 0,
+        toolbarHeight: landscape ? 50 : kToolbarHeight,
+        centerTitle: true,
+        leadingWidth: 56,
+        leading: const HelpMenuButton(),
+        title: BetterText(text: title, size: landscape ? 21.0 : 24.0, colour: palette.textPrimary),
+        actions: [
+          if (appBarActions != null) ...appBarActions!,
+          const Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton()),
+        ],
+      ),
+      body: landscape
+          ? Row(
+              children: [
+                NavigationSideRail(currentPage: currentPage),
+                VerticalDivider(width: 1, thickness: 1, color: palette.smoke),
+                Expanded(child: body),
+              ],
+            )
+          : body,
+      bottomNavigationBar: landscape ? null : NavigationFooter(currentPage: currentPage),
+    );
+  }
+}
+
+class NavigationSideRail extends StatelessWidget {
+  final String currentPage;
+
+  const NavigationSideRail({super.key, required this.currentPage});
+
+  void _goTo(BuildContext context, String pageName) {
+    if (currentPage == pageName) return;
+    final bool isStaff = currentAccount.isStaff;
+    late final Widget page;
+    if (pageName == 'home') {
+      page = isStaff ? const staff_home.HomePage() : const client_home.HomePage();
+    } else if (pageName == 'calendar') {
+      page = isStaff ? const staff_calendar.CalendarPage() : const client_calendar.CalendarPage();
+    } else if (pageName == 'profiles') {
+      page = isStaff ? const staff_profiles.ProfilesPage() : const client_profiles.ProfilesPage();
+    } else if (pageName == 'clinic_management') {
+      page = const staff_clinic.ClinicManagementPage();
+    } else if (pageName == 'statistics') {
+      page = const staff_stats.StatisticsPage();
+    } else {
+      page = isStaff ? const staff_settings.SettingsPage() : const client_settings.SettingsPage();
+    }
+    Navigator.pushReplacement(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => page,
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = currentAccount.palette;
+    final items = <(String, IconData, String)>[
+      ('home', Icons.home, currentAccount.t('home')),
+      ('calendar', Icons.calendar_month, currentAccount.t('calendar')),
+      ('profiles', Icons.people, currentAccount.t('profiles')),
+      if (currentAccount.isStaff)
+        ('clinic_management', Icons.local_hospital_outlined, currentAccount.t('clinic_management')),
+      if (currentAccount.isAdmin)
+        ('statistics', Icons.bar_chart_outlined, currentAccount.t('statistics')),
+      ('settings', Icons.settings, currentAccount.t('settings')),
+    ];
+
+    return Container(
+      width: 92,
+      color: palette.background,
+      child: SafeArea(
+        right: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 6.0),
+          child: Column(
+            children: [
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12.0),
+                    onTap: currentPage == item.$1 ? null : () => _goTo(context, item.$1),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 10.0, horizontal: 4.0),
+                      decoration: BoxDecoration(
+                        color: currentPage == item.$1 ? palette.secondary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12.0),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            item.$2,
+                            size: 26,
+                            color: currentPage == item.$1 ? palette.primary : palette.textSecondary,
+                          ),
+                          const SizedBox(height: 4),
+                          BetterText(
+                            text: item.$3,
+                            size: 11.0,
+                            weight: currentPage == item.$1 ? 600 : 400,
+                            colour: currentPage == item.$1 ? palette.primary : palette.textSecondary,
+                            align: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class ProfileIconButton extends StatelessWidget {
@@ -71,22 +324,24 @@ class ProfileIconButton extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: currentAccount.palette.background,
         title: BetterText(text: currentAccount.t('account_information'), weight: 600, size: 18.0, colour: currentAccount.palette.textPrimary),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            BetterText(text: currentAccount.t('account_holder_label', replacements: [currentAccount.name]), size: 14.0, colour: currentAccount.palette.textPrimary),
-            const SizedBox(height: 6.0),
-            BetterText(text: currentAccount.t('selected_profile', replacements: [currentAccount.activeProfile.name]), size: 14.0, colour: currentAccount.palette.textPrimary),
-            const SizedBox(height: 6.0),
-            BetterText(text: currentAccount.t('client_id', replacements: [currentAccount.activeProfile.clientId]), size: 14.0, colour: currentAccount.palette.textPrimary),
-            const SizedBox(height: 6.0),
-            BetterText(text: "${currentAccount.t('account_type')}: ${currentAccount.isStaff ? currentAccount.t('clinic_staff_member') : currentAccount.t('patient')}", size: 14.0, colour: currentAccount.palette.textPrimary),
-            const SizedBox(height: 6.0),
-            BetterText(text: currentAccount.t('primary_email_value', replacements: [currentAccount.primaryEmail]), size: 14.0, colour: currentAccount.palette.textPrimary),
-            const SizedBox(height: 6.0),
-            BetterText(text: currentAccount.t('primary_phone_value', replacements: [currentAccount.primaryPhone]), size: 14.0, colour: currentAccount.palette.textPrimary),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BetterText(text: currentAccount.t('account_holder_label', replacements: [currentAccount.name]), size: 14.0, colour: currentAccount.palette.textPrimary),
+              const SizedBox(height: 6.0),
+              BetterText(text: currentAccount.t('selected_profile', replacements: [currentAccount.activeProfile.name]), size: 14.0, colour: currentAccount.palette.textPrimary),
+              const SizedBox(height: 6.0),
+              BetterText(text: currentAccount.t('client_id', replacements: [currentAccount.activeProfile.clientId]), size: 14.0, colour: currentAccount.palette.textPrimary),
+              const SizedBox(height: 6.0),
+              BetterText(text: "${currentAccount.t('account_type')}: ${currentAccount.isAdmin ? currentAccount.t('admin_role') : (currentAccount.isStaff ? currentAccount.t('clinic_staff_member') : currentAccount.t('patient'))}", size: 14.0, colour: currentAccount.palette.textPrimary),
+              const SizedBox(height: 6.0),
+              BetterText(text: currentAccount.t('primary_email_value', replacements: [currentAccount.primaryEmail]), size: 14.0, colour: currentAccount.palette.textPrimary),
+              const SizedBox(height: 6.0),
+              BetterText(text: currentAccount.t('primary_phone_value', replacements: [currentAccount.primaryPhone]), size: 14.0, colour: currentAccount.palette.textPrimary),
+            ],
+          ),
         ),
         actionsAlignment: MainAxisAlignment.spaceBetween,
         actions: [
@@ -169,7 +424,7 @@ class HelpMenuButton extends StatelessWidget {
           value: item['value'],
           child: Text(
             currentAccount.t(item['label']!),
-            style: TextStyle(color: currentAccount.palette.textPrimary),
+            style: themedTextStyle(colour: currentAccount.palette.textPrimary),
           ),
         );
       }).toList(),
@@ -180,8 +435,16 @@ class HelpMenuButton extends StatelessWidget {
 void navigateBySwipe(BuildContext context, String currentPage, DragEndDetails details) {
   final velocity = details.primaryVelocity ?? 0;
   if (velocity.abs() < 250) return;
-  const pages = ['home', 'calendar', 'profiles', 'settings'];
+  final pages = <String>[
+    'home',
+    'calendar',
+    'profiles',
+    if (currentAccount.isStaff) 'clinic_management',
+    if (currentAccount.isAdmin) 'statistics',
+    'settings',
+  ];
   final index = pages.indexOf(currentPage);
+  if (index == -1) return;
   final next = (index + (velocity < 0 ? 1 : -1)).clamp(0, pages.length - 1).toInt();
   if (next == index) return;
   final staff = currentAccount.isStaff;
@@ -192,6 +455,10 @@ void navigateBySwipe(BuildContext context, String currentPage, DragEndDetails de
     page = staff ? const staff_calendar.CalendarPage() : const client_calendar.CalendarPage();
   } else if (pages[next] == 'profiles') {
     page = staff ? const staff_profiles.ProfilesPage() : const client_profiles.ProfilesPage();
+  } else if (pages[next] == 'clinic_management') {
+    page = const staff_clinic.ClinicManagementPage();
+  } else if (pages[next] == 'statistics') {
+    page = const staff_stats.StatisticsPage();
   } else {
     page = staff ? const staff_settings.SettingsPage() : const client_settings.SettingsPage();
   }
@@ -211,10 +478,24 @@ class NavigationFooter extends StatelessWidget {
     final bool isHome = currentPage == 'home';
     final bool isCalendar = currentPage == 'calendar';
     final bool isProfiles = currentPage == 'profiles';
+    final bool isClinicMgmt = currentPage == 'clinic_management';
+    final bool isStats = currentPage == 'statistics';
     final bool isSettings = currentPage == 'settings';
+    final double iconSize = isStaff ? 30 : 36;
+
+    void navTo(Widget target) {
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, _, _) => target,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+        ),
+      );
+    }
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 0),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 0),
       decoration: BoxDecoration(
         color: palette.background,
         border: Border.all(
@@ -229,78 +510,52 @@ class NavigationFooter extends StatelessWidget {
           IconButton(
             onPressed: isHome
                 ? null
-                : () {
-                    Navigator.pushReplacement(
-                      context,
-                      PageRouteBuilder(
-                        pageBuilder: (_, _, _) => isStaff
-                            ? const staff_home.HomePage()
-                            : const client_home.HomePage(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
-                    );
-                  },
+                : () => navTo(isStaff ? const staff_home.HomePage() : const client_home.HomePage()),
             icon: Icon(Icons.home, color: isHome ? palette.textSecondary : palette.primary),
             tooltip: currentAccount.t('home'),
-            iconSize: 40,
+            iconSize: iconSize,
           ),
           IconButton(
             onPressed: isCalendar
                 ? null
-                : () {
-                    Navigator.pushReplacement(
-                      context,
-                      PageRouteBuilder(
-                        pageBuilder: (_, _, _) => isStaff
-                            ? const staff_calendar.CalendarPage()
-                            : const client_calendar.CalendarPage(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
-                    );
-                  },
+                : () => navTo(isStaff ? const staff_calendar.CalendarPage() : const client_calendar.CalendarPage()),
             icon: Icon(Icons.calendar_month, color: isCalendar ? palette.textSecondary : palette.primary),
             tooltip: currentAccount.t('calendar'),
-            iconSize: 40,
+            iconSize: iconSize,
           ),
           IconButton(
             onPressed: isProfiles
                 ? null
-                : () {
-                    Navigator.pushReplacement(
-                      context,
-                      PageRouteBuilder(
-                        pageBuilder: (_, _, _) => isStaff
-                            ? const staff_profiles.ProfilesPage()
-                            : const client_profiles.ProfilesPage(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
-                    );
-                  },
+                : () => navTo(isStaff ? const staff_profiles.ProfilesPage() : const client_profiles.ProfilesPage()),
             icon: Icon(Icons.people, color: isProfiles ? palette.textSecondary : palette.primary),
             tooltip: currentAccount.t('profiles'),
-            iconSize: 40,
+            iconSize: iconSize,
           ),
+          if (isStaff)
+            IconButton(
+              onPressed: isClinicMgmt
+                  ? null
+                  : () => navTo(const staff_clinic.ClinicManagementPage()),
+              icon: Icon(Icons.local_hospital_outlined, color: isClinicMgmt ? palette.textSecondary : palette.primary),
+              tooltip: currentAccount.t('clinic_management'),
+              iconSize: iconSize,
+            ),
+          if (currentAccount.isAdmin)
+            IconButton(
+              onPressed: isStats
+                  ? null
+                  : () => navTo(const staff_stats.StatisticsPage()),
+              icon: Icon(Icons.bar_chart_outlined, color: isStats ? palette.textSecondary : palette.primary),
+              tooltip: currentAccount.t('statistics'),
+              iconSize: iconSize,
+            ),
           IconButton(
             onPressed: isSettings
                 ? null
-                : () {
-                    Navigator.pushReplacement(
-                      context,
-                      PageRouteBuilder(
-                        pageBuilder: (_, _, _) => isStaff
-                            ? const staff_settings.SettingsPage()
-                            : const client_settings.SettingsPage(),
-                        transitionDuration: Duration.zero,
-                        reverseTransitionDuration: Duration.zero,
-                      ),
-                    );
-                  },
+                : () => navTo(isStaff ? const staff_settings.SettingsPage() : const client_settings.SettingsPage()),
             icon: Icon(Icons.settings, color: isSettings ? palette.textSecondary : palette.primary),
             tooltip: currentAccount.t('settings'),
-            iconSize: 40,
+            iconSize: iconSize,
           ),
         ],
       ),
@@ -365,7 +620,8 @@ class SettingsTile extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                BetterText(text: title, size: 15.0),
+                Expanded(child: BetterText(text: title, size: 15.0)),
+                const SizedBox(width: 12.0),
                 BetterText(
                   text: trailingText,
                   size: 15.0,

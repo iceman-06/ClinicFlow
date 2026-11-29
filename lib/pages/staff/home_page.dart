@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 class StaffBookingCard extends StatefulWidget {
   final Appointment appointment;
   final Color? statusColor;
+  final bool virtualCheckInEnabled;
 
   const StaffBookingCard({
     super.key,
     required this.appointment,
     this.statusColor,
+    this.virtualCheckInEnabled = true,
   });
 
   @override
@@ -56,6 +58,23 @@ class _StaffBookingCardState extends State<StaffBookingCard> {
               if (widget.appointment.reason.isNotEmpty) ...[
                 const SizedBox(height: 6.0),
                 BetterText(text: currentAccount.t('reason_label', replacements: [widget.appointment.reason]), size: 14.0, colour: currentAccount.palette.textPrimary),
+              ],
+              if (!widget.virtualCheckInEnabled) ...[
+                const SizedBox(height: 8.0),
+                Row(
+                  children: [
+                    const Icon(Icons.info_outline, size: 16, color: Colors.orange),
+                    const SizedBox(width: 6.0),
+                    Expanded(
+                      child: BetterText(
+                        text: currentAccount.t('virtual_checkin_disabled_info'),
+                        size: 13.0,
+                        weight: 600,
+                        colour: Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
               ],
               const SizedBox(height: 12.0),
               BetterText(text: currentAccount.t('change_status'), weight: 600, size: 13.0, colour: currentAccount.palette.textPrimary),
@@ -148,6 +167,23 @@ class _StaffBookingCardState extends State<StaffBookingCard> {
                     size: 12.0,
                     colour: currentAccount.palette.textSecondary,
                   ),
+                  if (!widget.virtualCheckInEnabled) ...[
+                    const SizedBox(height: 4.0),
+                    Row(
+                      children: [
+                        const Icon(Icons.info_outline, size: 14, color: Colors.orange),
+                        const SizedBox(width: 4.0),
+                        Expanded(
+                          child: BetterText(
+                            text: currentAccount.t('virtual_checkin_disabled_info'),
+                            size: 11.0,
+                            weight: 600,
+                            colour: Colors.orange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -341,32 +377,35 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = DateTime.now();
 
-    return Scaffold(
-      backgroundColor: currentAccount.palette.background,
-      appBar: AppBar(
-        backgroundColor: currentAccount.palette.background,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const HelpMenuButton(),
-        title: BetterText(text: currentAccount.t('home'), size: 24.0, colour: currentAccount.palette.textPrimary),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.medication_outlined, color: currentAccount.palette.textPrimary),
-            tooltip: currentAccount.t('add_medication_reminder'),
-            onPressed: () => _showMedicationReminderDialog(context),
-          ),
-          IconButton(
-            icon: Icon(Icons.campaign_outlined, color: currentAccount.palette.textPrimary),
-            tooltip: currentAccount.t('send_announcement'),
-            onPressed: () => _showSendAnnouncementDialog(context),
-          ),
-          const Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton()),
-        ],
-      ),
-      body: StreamBuilder<List<Appointment>>(
-        stream: FirestoreService.streamAllAppointments(),
-        builder: (context, snapshot) {
-          final allAppointments = snapshot.data ?? [];
+    return ResponsiveNavigationScaffold(
+      currentPage: 'home',
+      title: currentAccount.t('home'),
+      appBarActions: [
+        IconButton(
+          icon: Icon(Icons.medication_outlined, color: currentAccount.palette.textPrimary),
+          tooltip: currentAccount.t('add_medication_reminder'),
+          onPressed: () => _showMedicationReminderDialog(context),
+        ),
+        IconButton(
+          icon: Icon(Icons.campaign_outlined, color: currentAccount.palette.textPrimary),
+          tooltip: currentAccount.t('send_announcement'),
+          onPressed: () => _showSendAnnouncementDialog(context),
+        ),
+      ],
+      body: StreamBuilder<Map<String, bool>>(
+        stream: FirestoreService.streamAccountVirtualCheckInMap(),
+        builder: (context, vciSnapshot) {
+          final virtualCheckInMap = vciSnapshot.data ?? {};
+          return StreamBuilder<List<Appointment>>(
+            stream: FirestoreService.streamAllAppointments(),
+            builder: (context, snapshot) {
+              final rawAppointments = snapshot.data ?? [];
+              final bool hasClinicLinked = currentAccount.clinicId.isNotEmpty;
+              final allAppointments = !hasClinicLinked
+                  ? <Appointment>[]
+                  : rawAppointments
+                      .where((a) => a.clinicId == currentAccount.clinicId || a.clinicId.isEmpty)
+                      .toList();
           final doneCount = allAppointments.where((a) => a.status == 'Done').length;
           final inProgressCount = allAppointments.where((a) => a.status == 'In progress').length;
           final checkedInCount = allAppointments.where((a) => a.status == 'Checked in').length;
@@ -382,199 +421,241 @@ class HomePage extends StatelessWidget {
               .where((a) => a.status == 'In progress' || a.status == 'No-show' || a.status == 'Done')
               .toList();
 
-          return GestureDetector(
-            onHorizontalDragEnd: (details) => navigateBySwipe(context, 'home', details),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      BetterText(
-                        text: '${getWeekDay(dateTime: now)}, ${getMonth(dateTime: now)} ${getDay(dateTime: now)}',
-                        size: 22.0,
-                        weight: 700,
-                        colour: currentAccount.palette.textPrimary,
-                      ),
-                      const SizedBox(height: 2.0),
-                      BetterText(
-                        text: "${currentAccount.t('bookings_count', replacements: ['${allAppointments.length}'])} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
-                        size: 12.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16.0),
-                  Container(
-                    padding: const EdgeInsets.all(16.0),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
-                      borderRadius: BorderRadius.circular(10.0),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          final statusSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BetterText(
+                text: '${getWeekDay(dateTime: now)}, ${getMonth(dateTime: now)} ${getDay(dateTime: now)}',
+                size: 22.0,
+                weight: 700,
+                colour: currentAccount.palette.textPrimary,
+              ),
+              const SizedBox(height: 2.0),
+              BetterText(
+                text: "${currentAccount.t('bookings_count', replacements: ['${allAppointments.length}'])} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
+                size: 12.0,
+                colour: currentAccount.palette.textSecondary,
+              ),
+              const SizedBox(height: 16.0),
+              Container(
+                padding: const EdgeInsets.all(16.0),
+                decoration: BoxDecoration(
+                  border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
+                  borderRadius: BorderRadius.circular(10.0),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        BetterText(
+                          text: currentAccount.t('schedule_status'),
+                          weight: 600,
+                          size: 16.0,
+                          colour: currentAccount.palette.textPrimary,
+                        ),
+                        BetterText(
+                          text: "$yetToArriveCount ${currentAccount.t('yet_to_arrive')}",
+                          size: 12.0,
+                          colour: currentAccount.palette.textSecondary,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12.0),
+                    Wrap(
+                      spacing: 20.0,
+                      runSpacing: 12.0,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             BetterText(
-                              text: currentAccount.t('schedule_status'),
-                              weight: 600,
-                              size: 16.0,
-                              colour: currentAccount.palette.textPrimary,
+                              text: '$doneCount',
+                              size: 22.0,
+                              weight: 700,
+                              colour: currentAccount.palette.primary,
                             ),
-                            BetterText(
-                              text: "$yetToArriveCount ${currentAccount.t('yet_to_arrive')}",
-                              size: 12.0,
-                              colour: currentAccount.palette.textSecondary,
+                            const SizedBox(height: 2.0),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                BetterText(text: '● ', colour: currentAccount.palette.primary, size: 10.0),
+                                BetterText(text: currentAccount.t('done'), size: 12.0, colour: currentAccount.palette.textSecondary),
+                              ],
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12.0),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            BetterText(
+                              text: '$inProgressCount',
+                              size: 22.0,
+                              weight: 700,
+                              colour: const Color.fromARGB(255, 41, 128, 185),
+                            ),
+                            const SizedBox(height: 2.0),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                BetterText(
-                                  text: '$doneCount',
-                                  size: 22.0,
-                                  weight: 700,
-                                  colour: currentAccount.palette.primary,
-                                ),
-                                const SizedBox(height: 2.0),
-                                Row(
-                                  children: [
-                                    BetterText(text: '● ', colour: currentAccount.palette.primary, size: 10.0),
-                                    BetterText(text: currentAccount.t('done'), size: 12.0, colour: currentAccount.palette.textSecondary),
-                                  ],
-                                ),
+                                const BetterText(text: '● ', colour: Color.fromARGB(255, 41, 128, 185), size: 10.0),
+                                BetterText(text: currentAccount.t('in_progress'), size: 12.0, colour: currentAccount.palette.textSecondary),
                               ],
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BetterText(
+                              text: '$checkedInCount',
+                              size: 22.0,
+                              weight: 700,
+                              colour: currentAccount.palette.textPrimary,
+                            ),
+                            const SizedBox(height: 2.0),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                BetterText(
-                                  text: '$inProgressCount',
-                                  size: 22.0,
-                                  weight: 700,
-                                  colour: const Color.fromARGB(255, 41, 128, 185),
-                                ),
-                                const SizedBox(height: 2.0),
-                                Row(
-                                  children: [
-                                    const BetterText(text: '● ', colour: Color.fromARGB(255, 41, 128, 185), size: 10.0),
-                                    BetterText(text: currentAccount.t('in_progress'), size: 12.0, colour: currentAccount.palette.textSecondary),
-                                  ],
-                                ),
+                                BetterText(text: '● ', colour: currentAccount.palette.textPrimary, size: 10.0),
+                                BetterText(text: currentAccount.t('checked_in'), size: 12.0, colour: currentAccount.palette.textSecondary),
                               ],
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                BetterText(
-                                  text: '$checkedInCount',
-                                  size: 22.0,
-                                  weight: 700,
-                                  colour: currentAccount.palette.textPrimary,
-                                ),
-                                const SizedBox(height: 2.0),
-                                Row(
-                                  children: [
-                                    BetterText(text: '● ', colour: currentAccount.palette.textPrimary, size: 10.0),
-                                    BetterText(text: currentAccount.t('checked_in'), size: 12.0, colour: currentAccount.palette.textSecondary),
-                                  ],
-                                ),
-                              ],
+                          ],
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            BetterText(
+                              text: '$noShowCount',
+                              size: 22.0,
+                              weight: 700,
+                              colour: const Color.fromARGB(255, 192, 57, 43),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            const SizedBox(height: 2.0),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                BetterText(
-                                  text: '$noShowCount',
-                                  size: 22.0,
-                                  weight: 700,
-                                  colour: const Color.fromARGB(255, 192, 57, 43),
-                                ),
-                                const SizedBox(height: 2.0),
-                                Row(
-                                  children: [
-                                    const BetterText(text: '● ', colour: Color.fromARGB(255, 192, 57, 43), size: 10.0),
-                                    BetterText(text: currentAccount.t('no_show'), size: 12.0, colour: currentAccount.palette.textSecondary),
-                                  ],
-                                ),
+                                const BetterText(text: '● ', colour: Color.fromARGB(255, 192, 57, 43), size: 10.0),
+                                BetterText(text: currentAccount.t('no_show'), size: 12.0, colour: currentAccount.palette.textSecondary),
                               ],
                             ),
                           ],
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 24.0),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      BetterText(
-                        text: currentAccount.t('up_next'),
-                        size: 18.0,
-                        weight: 600,
-                        colour: currentAccount.palette.textPrimary,
-                      ),
-                      BetterText(
-                        text: currentAccount.t('bookings_count', replacements: ['${upNext.length}']),
-                        size: 12.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                  Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
-                  if (snapshot.connectionState == ConnectionState.waiting && allAppointments.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16.0),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (upNext.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12.0),
-                      child: BetterText(
-                        text: currentAccount.t('no_upcoming_booking'),
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    )
-                  else
-                    for (final appt in upNext)
-                      StaffBookingCard(
-                        appointment: appt,
-                        statusColor: appt.status == 'Checked in'
-                            ? currentAccount.palette.primary
-                            : const Color.fromARGB(255, 120, 120, 120),
-                      ),
-                  const SizedBox(height: 24.0),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+          final listsSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
                   BetterText(
-                    text: currentAccount.t('on_the_schedule'),
+                    text: currentAccount.t('up_next'),
                     size: 18.0,
                     weight: 600,
                     colour: currentAccount.palette.textPrimary,
                   ),
-                  Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
-                  for (final appt in onSchedule)
-                    StaffBookingCard(
-                      appointment: appt,
-                      statusColor: appt.status == 'No-show'
-                          ? const Color.fromARGB(255, 192, 57, 43)
-                          : currentAccount.palette.primary,
-                    ),
-                  const SizedBox(height: 24.0),
+                  BetterText(
+                    text: currentAccount.t('bookings_count', replacements: ['${upNext.length}']),
+                    size: 12.0,
+                    colour: currentAccount.palette.textSecondary,
+                  ),
                 ],
+              ),
+              Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
+              if (snapshot.connectionState == ConnectionState.waiting && allAppointments.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16.0),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (upNext.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12.0),
+                  child: BetterText(
+                    text: currentAccount.t('no_upcoming_booking'),
+                    colour: currentAccount.palette.textSecondary,
+                  ),
+                )
+              else
+                for (final appt in upNext)
+                  StaffBookingCard(
+                    appointment: appt,
+                    statusColor: appt.status == 'Checked in'
+                        ? currentAccount.palette.primary
+                        : const Color.fromARGB(255, 120, 120, 120),
+                  ),
+              const SizedBox(height: 24.0),
+              BetterText(
+                text: currentAccount.t('on_the_schedule'),
+                size: 18.0,
+                weight: 600,
+                colour: currentAccount.palette.textPrimary,
+              ),
+              Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
+              for (final appt in onSchedule)
+                StaffBookingCard(
+                  appointment: appt,
+                  statusColor: appt.status == 'No-show'
+                      ? const Color.fromARGB(255, 192, 57, 43)
+                      : currentAccount.palette.primary,
+                ),
+              const SizedBox(height: 24.0),
+            ],
+          );
+
+          return GestureDetector(
+            onHorizontalDragEnd: (details) => navigateBySwipe(context, 'home', details),
+            child: SingleChildScrollView(
+              child: ResponsivePageContainer(
+                maxWidth: 1080,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!hasClinicLinked)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 16.0),
+                        padding: const EdgeInsets.all(14.0),
+                        decoration: BoxDecoration(
+                          color: currentAccount.palette.secondary,
+                          borderRadius: BorderRadius.circular(10.0),
+                          border: Border.all(color: currentAccount.palette.primary, width: 1.5),
+                        ),
+                        child: BetterText(
+                          text: '${currentAccount.t('no_clinic_assigned')} ${currentAccount.t('join_clinic_prompt')}',
+                          size: 13.0,
+                          weight: 600,
+                          colour: currentAccount.palette.textPrimary,
+                        ),
+                      ),
+                    Opacity(
+                      opacity: hasClinicLinked ? 1.0 : 0.4,
+                      child: AbsorbPointer(
+                        absorbing: !hasClinicLinked,
+                        child: ResponsiveTwoColumn(
+                          leftFlex: 5,
+                          rightFlex: 6,
+                          left: statusSection,
+                          right: listsSection,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
+            },
+          );
         },
       ),
-      bottomNavigationBar: const NavigationFooter(currentPage: 'home'),
     );
   }
 }

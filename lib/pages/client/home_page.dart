@@ -67,75 +67,61 @@ class UpcomingAppointment extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12.0),
-      child: IntrinsicHeight(
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BetterText(
-                        text: formatDateTimeTime(date),
-                        colour: currentAccount.palette.textPrimary,
-                      ),
-                      BetterText(
-                        text: appointment.isDurationUnknown
-                            ? currentAccount.t('unknown_length')
-                            : formatDateTimeTime(appointment.endDateTime),
-                        size: 11.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                  const VerticalDivider(
-                    thickness: 1.5,
-                    width: 30.0,
-                    color: Colors.transparent,
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      BetterText(text: appointment.clientName, colour: currentAccount.palette.textPrimary),
-                      BetterText(
-                        text:
-                            '${getWeekDay(truncate: true, dateTime: date)}, ${getDay(dateTime: date)} ${getMonth(truncate: true, dateTime: date)} • ${currentAccount.translateAppointmentType(appointment.description)} • ${appointment.formattedDuration}',
-                        size: 11.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                ],
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BetterText(
+                text: formatDateTimeTime(date),
+                colour: currentAccount.palette.textPrimary,
               ),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: InkWell(
-                onTap: () => _showAppointmentPopup(context),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                      child: BetterText(
-                        text: currentAccount.translateStatus(appointment.status),
-                        size: 12.0,
-                        colour: currentAccount.palette.textPrimary,
-                      ),
-                    ),
-                    Icon(Icons.keyboard_arrow_right, color: currentAccount.palette.textPrimary),
-                  ],
+              BetterText(
+                text: appointment.isDurationUnknown
+                    ? currentAccount.t('unknown_length')
+                    : formatDateTimeTime(appointment.endDateTime),
+                size: 11.0,
+                colour: currentAccount.palette.textSecondary,
+              ),
+            ],
+          ),
+          const SizedBox(width: 16.0),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BetterText(text: appointment.clientName, colour: currentAccount.palette.textPrimary),
+                BetterText(
+                  text:
+                      '${getWeekDay(truncate: true, dateTime: date)}, ${getDay(dateTime: date)} ${getMonth(truncate: true, dateTime: date)} • ${currentAccount.translateAppointmentType(appointment.description)} • ${appointment.formattedDuration}',
+                  size: 11.0,
+                  colour: currentAccount.palette.textSecondary,
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8.0),
+          InkWell(
+            onTap: () => _showAppointmentPopup(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                  child: BetterText(
+                    text: currentAccount.translateStatus(appointment.status),
+                    size: 12.0,
+                    colour: currentAccount.palette.textPrimary,
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_right, color: currentAccount.palette.textPrimary),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -235,11 +221,15 @@ class _HomePageState extends State<HomePage> {
                     id: '',
                     accountId: currentAccount.id,
                     profileId: currentAccount.activeProfile.id,
+                    clinicId: currentAccount.activeProfile.clinicIds.isNotEmpty
+                        ? currentAccount.activeProfile.clinicIds.first
+                        : '',
                     clientName: currentAccount.activeProfile.name,
                     dateTime: openingDate,
                     duration: const Duration(minutes: 30),
                     description: currentAccount.t('follow_up'),
                     status: 'Upcoming',
+                    virtualCheckInEnabled: currentAccount.virtualCheckInEnabled,
                   ),
                 );
               }
@@ -262,16 +252,23 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final palette = currentAccount.palette;
 
-    return Scaffold(
-      backgroundColor: palette.background,
-      appBar: AppBar(
-        backgroundColor: palette.background,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const HelpMenuButton(),
-        title: BetterText(text: currentAccount.t('home'), size: 24.0, colour: palette.textPrimary),
-        actions: const [Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton())],
-      ),
+    return ResponsiveNavigationScaffold(
+      currentPage: 'home',
+      title: currentAccount.t('home'),
+      appBarActions: [
+        IconButton(
+          icon: Icon(Icons.add_location_alt_outlined, color: palette.primary),
+          tooltip: currentAccount.t('find_and_add_clinic'),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AddClinicPage()),
+            ).then((_) {
+              if (mounted) setState(() {});
+            });
+          },
+        ),
+      ],
       body: StreamBuilder<List<Appointment>>(
         stream: FirestoreService.streamAccountAppointments(currentAccount.id),
         builder: (context, snapshot) {
@@ -287,338 +284,421 @@ class _HomePageState extends State<HomePage> {
                 : '${formatDateTimeTime(nextAppt.dateTime)}–${formatDateTimeTime(nextAppt.endDateTime)}';
           }
 
-          return GestureDetector(
-            onHorizontalDragEnd: (details) => navigateBySwipe(context, 'home', details),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        BetterText(
-                          text: '${getWeekDay()}, ${getMonth()} ${getDay()}',
-                          size: 22.0,
-                          weight: 700,
-                          colour: palette.textPrimary,
-                        ),
-                        BetterText(
-                          text: "${upcoming.length} ${currentAccount.t('upcoming_appointments')} • ${currentAccount.t('updated_at', replacements: [getTime()])}",
-                          size: 12.0,
-                          colour: palette.textSecondary,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            BetterText(text: currentAccount.t('virtual_check_in'), weight: 600, colour: palette.textPrimary),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8.0),
-                              child: BetterText(
-                                text: isCheckedIn ? currentAccount.t('checked_in') : currentAccount.t('available_now'),
-                                colour: palette.primary,
-                                weight: 600,
+          final checkInSection = Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BetterText(
+                  text: '${getWeekDay()}, ${getMonth()} ${getDay()}',
+                  size: 22.0,
+                  weight: 700,
+                  colour: palette.textPrimary,
+                ),
+                BetterText(
+                  text: "${upcoming.length} ${currentAccount.t('upcoming_appointments')} • ${currentAccount.t('updated_at', replacements: [getTime()])}",
+                  size: 12.0,
+                  colour: palette.textSecondary,
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    BetterText(text: currentAccount.t('virtual_check_in'), weight: 600, colour: palette.textPrimary),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: BetterText(
+                        text: !currentAccount.virtualCheckInEnabled
+                            ? currentAccount.t('disabled')
+                            : (isCheckedIn ? currentAccount.t('checked_in') : currentAccount.t('available_now')),
+                        colour: !currentAccount.virtualCheckInEnabled ? palette.textSecondary : palette.primary,
+                        weight: 600,
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BetterText(
+                            text: nextAppt?.clientName ?? currentAccount.activeProfile.name,
+                            weight: 600,
+                            colour: palette.textPrimary,
+                          ),
+                          BetterText(
+                            text: nextAppt != null
+                                ? '${currentAccount.translateAppointmentType(nextAppt.description)} • $nextTimeRange'
+                                : currentAccount.t('no_upcoming_booking'),
+                            colour: palette.textSecondary,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12.0),
+                    isCheckedIn
+                        ? OutlinedButton(
+                            onPressed: !currentAccount.virtualCheckInEnabled
+                                ? null
+                                : () => _showCodePopup(context),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(
+                                color: !currentAccount.virtualCheckInEnabled ? palette.smoke : palette.primary,
+                                width: 1.5,
                               ),
                             ),
-                          ],
+                            child: BetterText(
+                              text: currentAccount.t('show_code'),
+                              colour: !currentAccount.virtualCheckInEnabled ? palette.textSecondary : palette.primary,
+                              weight: 600,
+                            ),
+                          )
+                        : FilledButton(
+                            onPressed: (!currentAccount.virtualCheckInEnabled || nextAppt == null)
+                                ? null
+                                : () async {
+                                    await FirestoreService.updateAppointmentStatus(nextAppt.id, 'Checked in');
+                                  },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: currentAccount.virtualCheckInEnabled ? palette.primary : palette.smoke,
+                              disabledBackgroundColor: palette.smoke,
+                            ),
+                            child: BetterText(
+                              text: currentAccount.t('check_in'),
+                              colour: currentAccount.virtualCheckInEnabled ? Colors.white : palette.textSecondary,
+                            ),
+                          ),
+                  ],
+                ),
+              ],
+            ),
+          );
+
+          final announcementsSection = Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: StreamBuilder<List<Announcement>>(
+              stream: FirestoreService.streamNotifications(currentAccount.id),
+              builder: (context, notifSnapshot) {
+                final notifications = notifSnapshot.data ?? [];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    BetterText(text: currentAccount.t('announcements'), size: 22.0, weight: 600, colour: palette.textPrimary),
+                    if (notifications.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
+                        child: BetterText(
+                          text: currentAccount.t('no_announcements'),
+                          size: 13.0,
+                          colour: palette.textSecondary,
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      )
+                    else
+                      for (int i = 0; i < notifications.length; i++)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.symmetric(vertical: 4.0),
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.fromLTRB(24.0, 12.0, 40.0, 12.0),
+                                decoration: ShapeDecoration(
+                                  color: palette.announcementColors[i % palette.announcementColors.length].withAlpha(25),
+                                  shape: BoxBorder.fromLTRB(
+                                    left: BorderSide(
+                                      color: palette.announcementColors[i % palette.announcementColors.length],
+                                      width: 4.0,
+                                    ),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    BetterText(text: notifications[i].title, weight: 600, colour: palette.textPrimary),
+                                    BetterText(text: notifications[i].description, colour: palette.textPrimary),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                right: 8,
+                                top: 8,
+                                child: IconButton(
+                                  icon: Icon(Icons.close, size: 18, color: palette.textSecondary),
+                                  onPressed: () {
+                                    FirestoreService.dismissNotification(currentAccount.id, notifications[i].id);
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                  ],
+                );
+              },
+            ),
+          );
+
+          final upcomingSection = Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BetterText(text: currentAccount.t('upcoming'), size: 22.0, weight: 600, colour: palette.textPrimary),
+                if (snapshot.connectionState == ConnectionState.waiting && appointments.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16.0),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (upcoming.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12.0),
+                    child: BetterText(
+                      text: currentAccount.t('no_upcoming_booking'),
+                      colour: palette.textSecondary,
+                    ),
+                  )
+                else
+                  for (final appt in upcoming)
+                    UpcomingAppointment(appointment: appt),
+              ],
+            ),
+          );
+
+          final openingAndClinicSection = Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StreamBuilder<List<ClinicOpening>>(
+                stream: FirestoreService.streamOpenings(),
+                builder: (context, openingsSnap) {
+                  return StreamBuilder<List<BookedSlot>>(
+                    stream: FirestoreService.streamBookedSlots(),
+                    builder: (context, slotsSnap) {
+                      return StreamBuilder<List<WaitlistEntry>>(
+                        stream: FirestoreService.streamWaitlistForAccount(currentAccount.id),
+                        builder: (context, waitlistSnap) {
+                          final openings = openingsSnap.data ?? [];
+                          final bookedSlots = slotsSnap.data ?? [];
+                          final waitlistEntries = waitlistSnap.data ?? [];
+                          final nextOpening = _computeNextAvailableOpening(openings, bookedSlots);
+                          final openingDocId = openings.isNotEmpty ? openings.first.id : null;
+                          final nextOpeningEnd = nextOpening.add(const Duration(minutes: 60));
+                          final activeWaitlist = waitlistEntries.isNotEmpty ? waitlistEntries.first : null;
+
+                          return Container(
+                            padding: const EdgeInsets.all(12.0),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: palette.smoke, width: 1.5),
+                              borderRadius: const BorderRadius.all(Radius.circular(10.0)),
+                              color: palette.secondary,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                BetterText(text: currentAccount.t('available_opening'), weight: 600, colour: palette.textPrimary),
                                 BetterText(
-                                  text: nextAppt?.clientName ?? currentAccount.activeProfile.name,
+                                  text: '${getWeekDay(truncate: true, dateTime: nextOpening)}, ${nextOpening.day} ${getMonth(truncate: true, dateTime: nextOpening)} • ${formatDateTimeTime(nextOpening)}–${formatDateTimeTime(nextOpeningEnd)}',
                                   weight: 600,
+                                  size: 18.0,
                                   colour: palette.textPrimary,
                                 ),
                                 BetterText(
-                                  text: nextAppt != null
-                                      ? '${currentAccount.translateAppointmentType(nextAppt.description)} • $nextTimeRange'
-                                      : currentAccount.t('no_upcoming_booking'),
+                                  text: currentAccount.t(
+                                    'bring_appointment_forward',
+                                    replacements: [
+                                      '${(upcoming.isNotEmpty ? upcoming.last.dateTime : nextOpening).day}',
+                                      getMonth(truncate: true, dateTime: upcoming.isNotEmpty ? upcoming.last.dateTime : nextOpening),
+                                      currentAccount.translateAppointmentType(
+                                        upcoming.isNotEmpty ? upcoming.last.description : currentAccount.t('follow_up'),
+                                      ).toLowerCase(),
+                                    ],
+                                  ),
                                   colour: palette.textSecondary,
+                                ),
+                                const SizedBox(height: 8.0),
+                                TextButton(
+                                  onPressed: () => _showReviewOpeningPopup(
+                                    context,
+                                    upcoming.isNotEmpty ? upcoming.last : null,
+                                    nextOpening,
+                                    openingDocId: openingDocId,
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    shape: RoundedRectangleBorder(
+                                      side: BorderSide(color: palette.smoke, width: 1.5),
+                                      borderRadius: const BorderRadius.all(Radius.circular(6.0)),
+                                    ),
+                                    backgroundColor: palette.background,
+                                  ),
+                                  child: BetterText(text: currentAccount.t('review_opening'), weight: 600, colour: palette.textPrimary),
+                                ),
+                                const SizedBox(height: 6.0),
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    if (activeWaitlist != null) {
+                                      await FirestoreService.leaveWaitlist(activeWaitlist.id);
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(currentAccount.t('waitlist_left'))),
+                                      );
+                                    } else {
+                                      await FirestoreService.joinWaitlist(
+                                        WaitlistEntry(
+                                          id: '',
+                                          accountId: currentAccount.id,
+                                          profileId: currentAccount.activeProfile.id,
+                                          clientName: currentAccount.activeProfile.name,
+                                          preferredDateTime: nextOpening,
+                                          appointmentType: upcoming.isNotEmpty
+                                              ? upcoming.last.description
+                                              : currentAccount.t('follow_up'),
+                                        ),
+                                      );
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(currentAccount.t('waitlist_joined'))),
+                                      );
+                                    }
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                      color: activeWaitlist != null ? Colors.red : palette.primary,
+                                      width: 1.5,
+                                    ),
+                                    backgroundColor: palette.background,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: const BorderRadius.all(Radius.circular(6.0)),
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    activeWaitlist != null ? Icons.notifications_off_outlined : Icons.hourglass_top,
+                                    size: 18,
+                                    color: activeWaitlist != null ? Colors.red : palette.primary,
+                                  ),
+                                  label: BetterText(
+                                    text: activeWaitlist != null
+                                        ? currentAccount.t('on_waitlist')
+                                        : currentAccount.t('join_waitlist'),
+                                    weight: 600,
+                                    colour: activeWaitlist != null ? Colors.red : palette.primary,
+                                  ),
                                 ),
                               ],
                             ),
-                            isCheckedIn
-                                ? OutlinedButton(
-                                    onPressed: () => _showCodePopup(context),
-                                    style: OutlinedButton.styleFrom(
-                                      side: BorderSide(color: palette.primary, width: 1.5),
-                                    ),
-                                    child: BetterText(
-                                      text: currentAccount.t('show_code'),
-                                      colour: palette.primary,
-                                      weight: 600,
-                                    ),
-                                  )
-                                : FilledButton(
-                                    onPressed: nextAppt == null
-                                        ? null
-                                        : () async {
-                                            await FirestoreService.updateAppointmentStatus(nextAppt.id, 'Checked in');
-                                          },
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: palette.primary,
-                                    ),
-                                    child: BetterText(
-                                      text: currentAccount.t('check_in'),
-                                      colour: Colors.white,
-                                    ),
-                                  ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: StreamBuilder<List<Announcement>>(
-                      stream: FirestoreService.streamNotifications(currentAccount.id),
-                      builder: (context, notifSnapshot) {
-                        final notifications = notifSnapshot.data ?? [];
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            BetterText(text: currentAccount.t('announcements'), size: 22.0, weight: 600, colour: palette.textPrimary),
-                            if (notifications.isEmpty)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                child: BetterText(
-                                  text: currentAccount.t('no_announcements'),
-                                  size: 13.0,
-                                  colour: palette.textSecondary,
-                                ),
-                              )
-                            else
-                              for (int i = 0; i < notifications.length; i++)
-                                Container(
-                                  width: double.infinity,
-                                  margin: const EdgeInsets.symmetric(vertical: 4.0),
-                                  child: Stack(
-                                    children: [
-                                      Container(
-                                        width: double.infinity,
-                                        padding: const EdgeInsets.fromLTRB(24.0, 12.0, 40.0, 12.0),
-                                        decoration: ShapeDecoration(
-                                          color: palette.announcementColors[i % palette.announcementColors.length].withAlpha(25),
-                                          shape: BoxBorder.fromLTRB(
-                                            left: BorderSide(
-                                              color: palette.announcementColors[i % palette.announcementColors.length],
-                                              width: 4.0,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            BetterText(text: notifications[i].title, weight: 600, colour: palette.textPrimary),
-                                            BetterText(text: notifications[i].description, colour: palette.textPrimary),
-                                          ],
-                                        ),
-                                      ),
-                                      Positioned(
-                                        right: 8,
-                                        top: 8,
-                                        child: IconButton(
-                                          icon: Icon(Icons.close, size: 18, color: palette.textSecondary),
-                                          onPressed: () {
-                                            FirestoreService.dismissNotification(currentAccount.id, notifications[i].id);
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        BetterText(text: currentAccount.t('upcoming'), size: 22.0, weight: 600, colour: palette.textPrimary),
-                        if (snapshot.connectionState == ConnectionState.waiting && appointments.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16.0),
-                            child: Center(child: CircularProgressIndicator()),
-                          )
-                        else if (upcoming.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12.0),
-                            child: BetterText(
-                              text: currentAccount.t('no_upcoming_booking'),
-                              colour: palette.textSecondary,
-                            ),
-                          )
-                        else
-                          for (final appt in upcoming)
-                            UpcomingAppointment(appointment: appt),
-                      ],
-                    ),
-                  ),
-                  StreamBuilder<List<ClinicOpening>>(
-                    stream: FirestoreService.streamOpenings(),
-                    builder: (context, openingsSnap) {
-                      return StreamBuilder<List<BookedSlot>>(
-                        stream: FirestoreService.streamBookedSlots(),
-                        builder: (context, slotsSnap) {
-                          return StreamBuilder<List<WaitlistEntry>>(
-                            stream: FirestoreService.streamWaitlistForAccount(currentAccount.id),
-                            builder: (context, waitlistSnap) {
-                              final openings = openingsSnap.data ?? [];
-                              final bookedSlots = slotsSnap.data ?? [];
-                              final waitlistEntries = waitlistSnap.data ?? [];
-                              final nextOpening = _computeNextAvailableOpening(openings, bookedSlots);
-                              final openingDocId = openings.isNotEmpty ? openings.first.id : null;
-                              final nextOpeningEnd = nextOpening.add(const Duration(minutes: 60));
-                              final activeWaitlist = waitlistEntries.isNotEmpty ? waitlistEntries.first : null;
-
-                              return Container(
-                                padding: const EdgeInsets.all(12.0),
-                                decoration: BoxDecoration(
-                                  border: Border.all(color: palette.smoke, width: 1.5),
-                                  borderRadius: const BorderRadius.all(Radius.circular(10.0)),
-                                  color: palette.secondary,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    BetterText(text: currentAccount.t('available_opening'), weight: 600, colour: palette.textPrimary),
-                                    BetterText(
-                                      text: '${getWeekDay(truncate: true, dateTime: nextOpening)}, ${nextOpening.day} ${getMonth(truncate: true, dateTime: nextOpening)} • ${formatDateTimeTime(nextOpening)}–${formatDateTimeTime(nextOpeningEnd)}',
-                                      weight: 600,
-                                      size: 18.0,
-                                      colour: palette.textPrimary,
-                                    ),
-                                    BetterText(
-                                      text: currentAccount.t(
-                                        'bring_appointment_forward',
-                                        replacements: [
-                                          '${(upcoming.isNotEmpty ? upcoming.last.dateTime : nextOpening).day}',
-                                          getMonth(truncate: true, dateTime: upcoming.isNotEmpty ? upcoming.last.dateTime : nextOpening),
-                                          currentAccount.translateAppointmentType(
-                                            upcoming.isNotEmpty ? upcoming.last.description : currentAccount.t('follow_up'),
-                                          ).toLowerCase(),
-                                        ],
-                                      ),
-                                      colour: palette.textSecondary,
-                                    ),
-                                    const SizedBox(height: 8.0),
-                                    TextButton(
-                                      onPressed: () => _showReviewOpeningPopup(
-                                        context,
-                                        upcoming.isNotEmpty ? upcoming.last : null,
-                                        nextOpening,
-                                        openingDocId: openingDocId,
-                                      ),
-                                      style: TextButton.styleFrom(
-                                        shape: RoundedRectangleBorder(
-                                          side: BorderSide(color: palette.smoke, width: 1.5),
-                                          borderRadius: const BorderRadius.all(Radius.circular(6.0)),
-                                        ),
-                                        backgroundColor: palette.background,
-                                      ),
-                                      child: BetterText(text: currentAccount.t('review_opening'), weight: 600, colour: palette.textPrimary),
-                                    ),
-                                    const SizedBox(height: 6.0),
-                                    OutlinedButton.icon(
-                                      onPressed: () async {
-                                        if (activeWaitlist != null) {
-                                          await FirestoreService.leaveWaitlist(activeWaitlist.id);
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text(currentAccount.t('waitlist_left'))),
-                                          );
-                                        } else {
-                                          await FirestoreService.joinWaitlist(
-                                            WaitlistEntry(
-                                              id: '',
-                                              accountId: currentAccount.id,
-                                              profileId: currentAccount.activeProfile.id,
-                                              clientName: currentAccount.activeProfile.name,
-                                              preferredDateTime: nextOpening,
-                                              appointmentType: upcoming.isNotEmpty
-                                                  ? upcoming.last.description
-                                                  : currentAccount.t('follow_up'),
-                                            ),
-                                          );
-                                          if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            SnackBar(content: Text(currentAccount.t('waitlist_joined'))),
-                                          );
-                                        }
-                                      },
-                                      style: OutlinedButton.styleFrom(
-                                        side: BorderSide(
-                                          color: activeWaitlist != null ? Colors.red : palette.primary,
-                                          width: 1.5,
-                                        ),
-                                        backgroundColor: palette.background,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: const BorderRadius.all(Radius.circular(6.0)),
-                                        ),
-                                      ),
-                                      icon: Icon(
-                                        activeWaitlist != null ? Icons.notifications_off_outlined : Icons.hourglass_top,
-                                        size: 18,
-                                        color: activeWaitlist != null ? Colors.red : palette.primary,
-                                      ),
-                                      label: BetterText(
-                                        text: activeWaitlist != null
-                                            ? currentAccount.t('on_waitlist')
-                                            : currentAccount.t('join_waitlist'),
-                                        weight: 600,
-                                        colour: activeWaitlist != null ? Colors.red : palette.primary,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
                           );
                         },
                       );
                     },
-                  ),
-                  const SizedBox(height: 16.0),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const AddClinicPage()),
-                      ).then((_) {
-                        if (mounted) setState(() {});
-                      });
-                    },
-                    style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: palette.primary, width: 1.5),
-                      backgroundColor: palette.secondary,
-                      padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                  );
+                },
+              ),
+              const SizedBox(height: 16.0),
+              Container(
+                padding: const EdgeInsets.all(14.0),
+                decoration: BoxDecoration(
+                  color: palette.secondary,
+                  borderRadius: BorderRadius.circular(12.0),
+                  border: Border.all(color: palette.primary, width: 1.8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.local_hospital, color: palette.primary, size: 22),
+                        const SizedBox(width: 8.0),
+                        Expanded(
+                          child: BetterText(
+                            text: currentAccount.t('find_and_add_clinic'),
+                            size: 16.0,
+                            weight: 700,
+                            colour: palette.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
-                    icon: Icon(Icons.add_location_alt_outlined, color: palette.primary),
-                    label: BetterText(
-                      text:
-                          'Find & add a clinic (${currentAccount.activeProfile.clinicIds.length} on ${currentAccount.activeProfile.name})',
-                      colour: palette.textPrimary,
-                      weight: 600,
+                    const SizedBox(height: 4.0),
+                    BetterText(
+                      text: currentAccount.activeProfile.clinicIds.isEmpty
+                          ? currentAccount.t('connect_clinic_desc')
+                          : '${currentAccount.activeProfile.clinicIds.length} connected to ${currentAccount.activeProfile.name}',
+                      size: 13.0,
+                      colour: palette.textSecondary,
                     ),
-                  ),
-                  const SizedBox(height: 16.0),
-                ],
+                    const SizedBox(height: 10.0),
+                    FilledButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AddClinicPage()),
+                        ).then((_) {
+                          if (mounted) setState(() {});
+                        });
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.primary,
+                        padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                      ),
+                      icon: const Icon(Icons.add_location_alt_outlined, color: Colors.white),
+                      label: BetterText(
+                        text: currentAccount.t('find_and_add_clinic'),
+                        colour: Colors.white,
+                        weight: 600,
+                        size: 15.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+
+          final bool landscape = isLandscapeLayout(context);
+
+          return GestureDetector(
+            onHorizontalDragEnd: (details) => navigateBySwipe(context, 'home', details),
+            child: SingleChildScrollView(
+              child: ResponsivePageContainer(
+                maxWidth: 1080,
+                child: landscape
+                    ? ResponsiveTwoColumn(
+                        leftFlex: 5,
+                        rightFlex: 6,
+                        left: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            checkInSection,
+                            const SizedBox(height: 14.0),
+                            openingAndClinicSection,
+                          ],
+                        ),
+                        right: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            announcementsSection,
+                            const SizedBox(height: 12.0),
+                            upcomingSection,
+                          ],
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          checkInSection,
+                          announcementsSection,
+                          upcomingSection,
+                          openingAndClinicSection,
+                          const SizedBox(height: 16.0),
+                        ],
+                      ),
               ),
             ),
           );
         },
       ),
-      bottomNavigationBar: const NavigationFooter(currentPage: 'home'),
     );
   }
 }

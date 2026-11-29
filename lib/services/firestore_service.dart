@@ -1,4 +1,5 @@
 import 'package:clinicflow/models/account.dart';
+import 'package:clinicflow/models/clinic.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -26,6 +27,9 @@ class FirestoreService {
   static CollectionReference<Map<String, dynamic>> get openingsRef =>
       _db.collection('openings');
 
+  static CollectionReference<Map<String, dynamic>> get clinicsRef =>
+      _db.collection('clinics');
+
   static String _formatShortDateTime(DateTime dt) {
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
@@ -43,8 +47,10 @@ class FirestoreService {
     String? fallbackEmail,
     bool isDefaultDemo = false,
     bool seedSampleData = false,
+    UserRole defaultRole = UserRole.patient,
   }) async {
     final selectedLanguage = currentAccount.language;
+    final selectedDyslexia = currentAccount.dyslexiaFriendly;
     final accountDocRef = accountsRef.doc(user.uid);
     final accountSnap = await accountDocRef.get();
 
@@ -54,17 +60,16 @@ class FirestoreService {
         currentAccount.id = user.uid;
         currentAccount.primaryEmail = user.email ?? fallbackEmail ?? 'jamie.chen@clinicflow.app';
         currentAccount.language = selectedLanguage;
+        currentAccount.dyslexiaFriendly = selectedDyslexia;
         for (final profile in currentAccount.profiles) {
           profile.accountId = user.uid;
         }
 
+        await _applyClinicRoleForEmail(currentAccount);
         await accountDocRef.set(currentAccount.toMap());
         for (final profile in currentAccount.profiles) {
           await profilesRef(user.uid).doc(profile.id).set(profile.toMap());
         }
-
-        await _seedDefaultAppointments(user.uid, profileId: 'CL-1042', clientName: 'Jamie Chen');
-        await _seedDefaultNotifications(user.uid);
         return currentAccount;
       }
 
@@ -94,20 +99,18 @@ class FirestoreService {
         primaryEmail: resolvedEmail,
         primaryPhone: '613-555-0100',
         dateOfBirth: DateTime(1992, 1, 1),
-        role: UserRole.patient,
+        role: defaultRole,
         profiles: [holderProfile],
         activeProfileId: holderProfileId,
         language: selectedLanguage,
+        dyslexiaFriendly: selectedDyslexia,
       );
 
+      await _applyClinicRoleForEmail(newAccount);
       await accountDocRef.set(newAccount.toMap());
       await profilesRef(user.uid).doc(holderProfile.id).set(holderProfile.toMap());
 
       currentAccount = newAccount;
-      if (seedSampleData) {
-        await _seedDefaultAppointments(user.uid, profileId: holderProfileId, clientName: resolvedName);
-      }
-      await _seedDefaultNotifications(user.uid);
       return currentAccount;
     }
 
@@ -144,6 +147,20 @@ class FirestoreService {
     loadedAccount.id = user.uid;
     if (loadedAccount.primaryEmail.isEmpty && (user.email?.isNotEmpty ?? false)) {
       loadedAccount.primaryEmail = user.email!;
+    }
+    var changed = false;
+    if (defaultRole == UserRole.admin && loadedAccount.role == UserRole.patient) {
+      loadedAccount.role = UserRole.admin;
+      changed = true;
+    }
+    if (await _applyClinicRoleForEmail(loadedAccount)) {
+      changed = true;
+    }
+    if (changed) {
+      await accountDocRef.set({
+        'role': loadedAccount.role.name,
+        'clinicId': loadedAccount.clinicId,
+      }, SetOptions(merge: true));
     }
     currentAccount = loadedAccount;
     return currentAccount;
@@ -416,6 +433,7 @@ class FirestoreService {
     await docRef.set(appointment.toMap());
     await bookedSlotsRef.doc(docRef.id).set({
       'appointmentId': docRef.id,
+      'clinicId': appointment.clinicId,
       'dateTime': appointment.dateTime.toIso8601String(),
       'duration': appointment.duration.inMinutes > 0 ? appointment.duration.inMinutes : 60,
     });
@@ -527,5 +545,164 @@ class FirestoreService {
         }
       }
     }
+  }
+
+  // --- Clinics, Roles & Statistics ---
+
+  static Future<bool> _applyClinicRoleForEmail(Account account) async {
+    final email = account.primaryEmail.toLowerCase().trim();
+    if (email.isEmpty) return false;
+    try {
+      final snap = await clinicsRef.get();
+      final clinics = snap.docs
+          .map((d) => Clinic.fromMap(d.data(), docId: d.id))
+          .toList();
+
+      for (final c in clinics) {
+        if (c.adminEmail.isNotEmpty && c.adminEmail == email) {
+          final changed = account.role != UserRole.admin || account.clinicId != c.id;
+          account.role = UserRole.admin;
+          account.clinicId = c.id;
+          return changed;
+        }
+      }
+
+      for (final c in clinics) {
+        if (c.staffEmails.contains(email)) {
+          final changed = account.role != UserRole.staff || account.clinicId != c.id;
+          account.role = UserRole.staff;
+          account.clinicId = c.id;
+          return changed;
+        }
+      }
+
+      if (account.clinicId.isNotEmpty) {
+        final matchingClinic = clinics.where((c) => c.id == account.clinicId).toList();
+        if (matchingClinic.isNotEmpty) {
+          account.role = UserRole.patient;
+          account.clinicId = '';
+          return true;
+        }
+      }
+    } catch (_) {
+      // Ignore if clinics collection is not yet readable
+    }
+    return false;
+  }
+
+  static Stream<List<Clinic>> streamClinics() {
+    return clinicsRef.snapshots().map((snap) {
+      final Map<String, Clinic> byId = {
+        for (final c in sampleClinics) c.id: c,
+      };
+      for (final doc in snap.docs) {
+        final clinic = Clinic.fromMap(doc.data(), docId: doc.id);
+        byId[clinic.id] = clinic;
+      }
+      return byId.values.toList();
+    });
+  }
+
+  static Future<List<Clinic>> fetchClinics() async {
+    final Map<String, Clinic> byId = {
+      for (final c in sampleClinics) c.id: c,
+    };
+    try {
+      final snap = await clinicsRef.get();
+      for (final doc in snap.docs) {
+        final clinic = Clinic.fromMap(doc.data(), docId: doc.id);
+        byId[clinic.id] = clinic;
+      }
+    } catch (_) {}
+    return byId.values.toList();
+  }
+
+  static Future<String> addClinic(Clinic clinic) async {
+    final docRef = clinic.id.isNotEmpty ? clinicsRef.doc(clinic.id) : clinicsRef.doc();
+    final saved = clinic.copyWith(id: docRef.id);
+    await docRef.set(saved.toMap(), SetOptions(merge: true));
+    if (saved.adminEmail.isNotEmpty) {
+      await _tryUpdateAccountRoleByEmail(saved.adminEmail, UserRole.admin, saved.id);
+    }
+    return docRef.id;
+  }
+
+  static Future<void> updateClinic(Clinic clinic) async {
+    if (clinic.id.isEmpty) return;
+    await clinicsRef.doc(clinic.id).set(clinic.toMap(), SetOptions(merge: true));
+  }
+
+  static Future<void> setClinicAdminByEmail(String clinicId, String email) async {
+    final cleanEmail = email.toLowerCase().trim();
+    if (clinicId.isEmpty || cleanEmail.isEmpty) return;
+    await clinicsRef.doc(clinicId).set({'adminEmail': cleanEmail}, SetOptions(merge: true));
+    await _tryUpdateAccountRoleByEmail(cleanEmail, UserRole.admin, clinicId);
+  }
+
+  static Future<void> joinClinicAsStaff(String clinicId, Account account) async {
+    final cleanEmail = account.primaryEmail.toLowerCase().trim();
+    if (clinicId.isEmpty) return;
+    if (cleanEmail.isNotEmpty) {
+      await clinicsRef.doc(clinicId).set({
+        'staffEmails': FieldValue.arrayUnion([cleanEmail]),
+      }, SetOptions(merge: true));
+    }
+    account.clinicId = clinicId;
+    if (!account.isAdmin) {
+      account.role = UserRole.staff;
+    }
+    await saveAccount(account);
+  }
+
+  static Future<void> addStaffToClinic(String clinicId, String email) async {
+    final cleanEmail = email.toLowerCase().trim();
+    if (clinicId.isEmpty || cleanEmail.isEmpty) return;
+    await clinicsRef.doc(clinicId).set({
+      'staffEmails': FieldValue.arrayUnion([cleanEmail]),
+    }, SetOptions(merge: true));
+    await _tryUpdateAccountRoleByEmail(cleanEmail, UserRole.staff, clinicId);
+  }
+
+  static Future<void> removeStaffFromClinic(String clinicId, String email) async {
+    final cleanEmail = email.toLowerCase().trim();
+    if (clinicId.isEmpty || cleanEmail.isEmpty) return;
+    await clinicsRef.doc(clinicId).set({
+      'staffEmails': FieldValue.arrayRemove([cleanEmail]),
+    }, SetOptions(merge: true));
+    await _tryUpdateAccountRoleByEmail(cleanEmail, UserRole.patient, '');
+  }
+
+  static Future<void> _tryUpdateAccountRoleByEmail(
+    String email,
+    UserRole role,
+    String clinicId,
+  ) async {
+    try {
+      final snap = await accountsRef.where('primaryEmail', isEqualTo: email).get();
+      for (final doc in snap.docs) {
+        await doc.reference.set({
+          'role': role.name,
+          'clinicId': clinicId,
+        }, SetOptions(merge: true));
+      }
+    } catch (_) {
+      // Cross-account update may be blocked by owner-only rules; resolved on user login via _applyClinicRoleForEmail
+    }
+  }
+
+  static Future<void> addOpening(ClinicOpening opening) async {
+    final docRef = opening.id.isNotEmpty ? openingsRef.doc(opening.id) : openingsRef.doc();
+    opening.id = docRef.id;
+    await docRef.set(opening.toMap());
+  }
+
+  static Stream<Map<String, bool>> streamAccountVirtualCheckInMap() {
+    return accountsRef.snapshots().map((snap) {
+      final result = <String, bool>{};
+      for (final doc in snap.docs) {
+        result[doc.id] = (doc.data()['virtualCheckInEnabled'] as bool?) ?? true;
+      }
+      return result;
+    });
   }
 }

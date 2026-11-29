@@ -1,4 +1,6 @@
 import 'package:clinicflow/models/account.dart';
+import 'package:clinicflow/models/clinic.dart';
+import 'package:clinicflow/pages/client/clinic_search_page.dart';
 import 'package:clinicflow/models/translation.dart';
 import 'package:clinicflow/services/firestore_service.dart';
 import 'package:clinicflow/widgets/common_widgets.dart';
@@ -158,6 +160,8 @@ class ChooseTimeSection extends StatefulWidget {
   final String? initialSlot;
   final List<BookedSlot> bookedSlots;
   final List<String> openSlots;
+  final String clinicId;
+  final ValueChanged<DateTime>? onDateSelected;
 
   const ChooseTimeSection({
     super.key,
@@ -165,6 +169,8 @@ class ChooseTimeSection extends StatefulWidget {
     this.initialSlot,
     required this.bookedSlots,
     required this.openSlots,
+    this.clinicId = '',
+    this.onDateSelected,
   });
 
   @override
@@ -249,6 +255,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
           id: '',
           accountId: currentAccount.id,
           profileId: currentAccount.activeProfile.id,
+          clinicId: widget.clinicId,
           clientName: currentAccount.activeProfile.name,
           dateTime: apptDateTime,
           duration: Duration(minutes: _durationMinutes),
@@ -256,6 +263,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
           reason: reason,
           status: 'Upcoming',
           notes: notes,
+          virtualCheckInEnabled: currentAccount.virtualCheckInEnabled,
         ),
       );
 
@@ -300,7 +308,9 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                 return Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                    child: Container(
+                    child: GestureDetector(
+                      onTap: () => widget.onDateSelected?.call(day),
+                      child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: selected ? palette.primary : palette.background,
@@ -325,6 +335,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                           ),
                         ],
                       ),
+                    ),
                     ),
                   ),
                 );
@@ -396,7 +407,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
         const SizedBox(height: 6),
         TextField(
           controller: _reasonController,
-          style: TextStyle(color: palette.textPrimary),
+          style: themedTextStyle(colour: palette.textPrimary),
           decoration: themedInputDecoration(hintText: currentAccount.t('appointment_reason_hint')),
         ),
         const SizedBox(height: 12),
@@ -411,7 +422,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
           controller: _notesController,
           minLines: 2,
           maxLines: 3,
-          style: TextStyle(color: palette.textPrimary),
+          style: themedTextStyle(colour: palette.textPrimary),
           decoration: themedInputDecoration(hintText: currentAccount.t('booking_notes_hint')),
         ),
         const SizedBox(height: 18),
@@ -512,6 +523,7 @@ class _CalendarPageState extends State<CalendarPage> {
   int _offset = 0;
   int _selectedDay = DateTime.now().day;
   final String _selectedSlotTime = '09:00';
+  String? _selectedClinicId;
 
   @override
   Widget build(BuildContext context) {
@@ -545,20 +557,29 @@ class _CalendarPageState extends State<CalendarPage> {
     );
     final bool isPastSlot = selectedSlotStart.isBefore(now);
 
-    return Scaffold(
-      backgroundColor: currentAccount.palette.background,
-      appBar: AppBar(
-        backgroundColor: currentAccount.palette.background,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const HelpMenuButton(),
-        title: BetterText(text: currentAccount.t('calendar'), size: 24.0, colour: currentAccount.palette.textPrimary),
-        actions: const [Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton())],
-      ),
-      body: StreamBuilder<List<BookedSlot>>(
+    return ResponsiveNavigationScaffold(
+      currentPage: 'calendar',
+      title: currentAccount.t('calendar'),
+      body: StreamBuilder<List<Clinic>>(
+        stream: FirestoreService.streamClinics(),
+        builder: (context, clinicSnap) {
+          final allClinics = clinicSnap.data ?? sampleClinics;
+          final connectedIds = currentAccount.activeProfile.clinicIds;
+          final connectedClinics = allClinics.where((c) => connectedIds.contains(c.id)).toList();
+          final bool hasClinicConnected = connectedClinics.isNotEmpty;
+          final String? activeClinicId = hasClinicConnected
+              ? (connectedClinics.any((c) => c.id == _selectedClinicId)
+                  ? _selectedClinicId
+                  : connectedClinics.first.id)
+              : null;
+
+          return StreamBuilder<List<BookedSlot>>(
         stream: FirestoreService.streamBookedSlots(),
         builder: (context, slotsSnapshot) {
-          final bookedSlots = slotsSnapshot.data ?? [];
+          final allBookedSlots = slotsSnapshot.data ?? [];
+          final bookedSlots = activeClinicId == null
+              ? allBookedSlots
+              : allBookedSlots.where((s) => s.clinicId == activeClinicId).toList();
           final bool isTakenSlot = bookedSlots.any((s) => s.overlaps(selectedSlotStart, const Duration(minutes: 60)));
 
           final openSlotsForDay = availableSlots.where((slot) {
@@ -583,189 +604,301 @@ class _CalendarPageState extends State<CalendarPage> {
                   a.dateTime.month == selectedDateTime.month &&
                   a.dateTime.day == selectedDateTime.day).toList();
 
-              return GestureDetector(
-                onHorizontalDragEnd: (details) => navigateBySwipe(context, 'calendar', details),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              final calendarPanel = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      BetterText(
+                        text: '${getMonth(dateTime: targetDate)} ${targetDate.year}',
+                        size: 18.0,
+                        weight: 600,
+                      ),
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          BetterText(
-                            text: '${getMonth(dateTime: targetDate)} ${targetDate.year}',
-                            size: 18.0,
-                            weight: 600,
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _offset -= 1;
+                                _selectedDay = 1;
+                              });
+                            },
+                            icon: Icon(Icons.keyboard_arrow_left, color: currentAccount.palette.textPrimary),
                           ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              IconButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _offset -= 1;
-                                    _selectedDay = 1;
-                                  });
-                                },
-                                icon: Icon(Icons.keyboard_arrow_left, color: currentAccount.palette.textPrimary),
-                              ),
-                              IconButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _offset += 1;
-                                    _selectedDay = 1;
-                                  });
-                                },
-                                icon: Icon(Icons.keyboard_arrow_right, color: currentAccount.palette.textPrimary),
-                              ),
-                            ],
+                          IconButton(
+                            onPressed: () {
+                              setState(() {
+                                _offset += 1;
+                                _selectedDay = 1;
+                              });
+                            },
+                            icon: Icon(Icons.keyboard_arrow_right, color: currentAccount.palette.textPrimary),
                           ),
                         ],
                       ),
-                      MonthCalendarView(
-                        offset: _offset,
-                        selectedDay: _selectedDay,
-                        bookedSlots: bookedSlots,
-                        onDaySelected: (day) {
-                          setState(() {
-                            _selectedDay = day;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 8.0),
+                    ],
+                  ),
+                  MonthCalendarView(
+                    offset: _offset,
+                    selectedDay: _selectedDay,
+                    bookedSlots: bookedSlots,
+                    onDaySelected: (day) {
+                      setState(() {
+                        _selectedDay = day;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8.0),
+                  Wrap(
+                    spacing: 12.0,
+                    runSpacing: 4.0,
+                    children: [
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           BetterText(text: '● ', size: 12.0, colour: currentAccount.palette.primary),
-                          BetterText(text: "${currentAccount.t('booked_appointment')}   ", size: 12.0, colour: currentAccount.palette.textSecondary),
-                          BetterText(text: '○ ', size: 12.0),
+                          BetterText(text: currentAccount.t('booked_appointment'), size: 12.0, colour: currentAccount.palette.textSecondary),
+                        ],
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const BetterText(text: '○ ', size: 12.0),
                           BetterText(text: currentAccount.t('open_booking_times'), size: 12.0, colour: currentAccount.palette.textSecondary),
                         ],
                       ),
-                      const SizedBox(height: 20.0),
-                      BetterText(
-                        text: '${getWeekDay(dateTime: selectedDateTime)}, ${getMonth(dateTime: selectedDateTime)} $_selectedDay',
-                        size: 20.0,
-                        weight: 600,
+                    ],
+                  ),
+                ],
+              );
+
+              final dayDetailsPanel = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!hasClinicConnected) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 14.0),
+                      padding: const EdgeInsets.all(14.0),
+                      decoration: BoxDecoration(
+                        color: currentAccount.palette.secondary,
+                        borderRadius: BorderRadius.circular(12.0),
+                        border: Border.all(color: currentAccount.palette.primary, width: 1.5),
                       ),
-                      if (dayAppointments.isNotEmpty) ...[
-                        const SizedBox(height: 8.0),
-                        for (final appt in dayAppointments)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 8.0),
-                            padding: const EdgeInsets.all(12.0),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: currentAccount.palette.primary, width: 1.2),
-                              borderRadius: BorderRadius.circular(10.0),
-                              color: currentAccount.palette.secondary,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      BetterText(
-                                        text: '${formatDateTimeTime(appt.dateTime)} • ${appt.clientName}',
-                                        weight: 600,
-                                        size: 14.0,
-                                        colour: currentAccount.palette.textPrimary,
-                                      ),
-                                      BetterText(
-                                        text: '${currentAccount.translateAppointmentType(appt.description)} (${appt.formattedDuration}) · ${currentAccount.translateStatus(appt.status)}',
-                                        size: 12.0,
-                                        colour: currentAccount.palette.textSecondary,
-                                      ),
-                                      if (appt.reason.isNotEmpty)
-                                        BetterText(
-                                          text: currentAccount.t('reason_label', replacements: [appt.reason]),
-                                          size: 12.0,
-                                          colour: currentAccount.palette.textSecondary,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
-                                  onPressed: () async {
-                                    await FirestoreService.cancelAppointment(appt.id);
-                                    if (!context.mounted) return;
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(currentAccount.t('appointment_cancelled_success'))),
-                                    );
-                                  },
-                                ),
-                              ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          BetterText(
+                            text: currentAccount.t('connect_clinic_to_book'),
+                            size: 15.0,
+                            weight: 700,
+                            colour: currentAccount.palette.textPrimary,
+                          ),
+                          const SizedBox(height: 4.0),
+                          BetterText(
+                            text: currentAccount.t('connect_clinic_desc'),
+                            size: 13.0,
+                            colour: currentAccount.palette.textSecondary,
+                          ),
+                          const SizedBox(height: 10.0),
+                          FilledButton.icon(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(builder: (_) => const AddClinicPage()),
+                              ).then((_) {
+                                if (mounted) setState(() {});
+                              });
+                            },
+                            style: FilledButton.styleFrom(backgroundColor: currentAccount.palette.primary),
+                            icon: const Icon(Icons.add_location_alt_outlined, color: Colors.white),
+                            label: BetterText(
+                              text: currentAccount.t('find_and_add_clinic'),
+                              colour: Colors.white,
+                              weight: 600,
                             ),
                           ),
-                      ],
-                      const SizedBox(height: 4.0),
-                      BetterText(
-                        text: availableSlots.isEmpty
-                            ? currentAccount.t('no_times_available')
-                            : (isTakenSlot
-                                ? currentAccount.t('slot_already_taken', replacements: [formatTimeString(effectiveSlotTime)])
-                                : currentAccount.t('selected_opening_slot')),
-                        size: 13.0,
-                        colour: (isTakenSlot || availableSlots.isEmpty) ? Colors.red : currentAccount.palette.textSecondary,
+                        ],
                       ),
-                      if (isTakenSlot && !isPastDate && !isPastSlot && availableSlots.isNotEmpty) ...[
-                        const SizedBox(height: 16.0),
-                        SizedBox(
-                          width: double.infinity,
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              await FirestoreService.joinWaitlist(
-                                WaitlistEntry(
-                                  id: '',
-                                  accountId: currentAccount.id,
-                                  profileId: currentAccount.activeProfile.id,
-                                  clientName: currentAccount.activeProfile.name,
-                                  preferredDateTime: selectedSlotStart,
-                                  appointmentType: currentAccount.t('follow_up'),
-                                ),
-                              );
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(currentAccount.t('waitlist_joined'))),
-                              );
-                            },
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: currentAccount.palette.primary, width: 1.5),
-                              padding: const EdgeInsets.symmetric(vertical: 16.0),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10.0),
+                    ),
+                  ] else ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: activeClinicId,
+                      dropdownColor: currentAccount.palette.background,
+                      decoration: themedInputDecoration(labelText: currentAccount.t('select_clinic')),
+                      items: connectedClinics
+                          .map((c) => DropdownMenuItem(
+                                value: c.id,
+                                child: BetterText(text: c.name, colour: currentAccount.palette.textPrimary),
+                              ))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setState(() => _selectedClinicId = val);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 14.0),
+                  ],
+                  BetterText(
+                    text: '${getWeekDay(dateTime: selectedDateTime)}, ${getMonth(dateTime: selectedDateTime)} $_selectedDay',
+                    size: 20.0,
+                    weight: 600,
+                  ),
+                  if (dayAppointments.isNotEmpty) ...[
+                    const SizedBox(height: 8.0),
+                    for (final appt in dayAppointments)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8.0),
+                        padding: const EdgeInsets.all(12.0),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: currentAccount.palette.primary, width: 1.2),
+                          borderRadius: BorderRadius.circular(10.0),
+                          color: currentAccount.palette.secondary,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  BetterText(
+                                    text: '${formatDateTimeTime(appt.dateTime)} • ${appt.clientName}',
+                                    weight: 600,
+                                    size: 14.0,
+                                    colour: currentAccount.palette.textPrimary,
+                                  ),
+                                  BetterText(
+                                    text: '${currentAccount.translateAppointmentType(appt.description)} (${appt.formattedDuration}) · ${currentAccount.translateStatus(appt.status)}',
+                                    size: 12.0,
+                                    colour: currentAccount.palette.textSecondary,
+                                  ),
+                                  if (appt.reason.isNotEmpty)
+                                    BetterText(
+                                      text: currentAccount.t('reason_label', replacements: [appt.reason]),
+                                      size: 12.0,
+                                      colour: currentAccount.palette.textSecondary,
+                                    ),
+                                ],
                               ),
                             ),
-                            icon: Icon(Icons.hourglass_top, color: currentAccount.palette.primary),
-                            label: BetterText(
-                              text: currentAccount.t('join_waitlist'),
-                              colour: currentAccount.palette.primary,
-                              weight: 600,
-                              size: 16.0,
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                              onPressed: () async {
+                                await FirestoreService.cancelAppointment(appt.id);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(currentAccount.t('appointment_cancelled_success'))),
+                                );
+                              },
                             ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: 4.0),
+                  Opacity(
+                    opacity: hasClinicConnected ? 1.0 : 0.4,
+                    child: AbsorbPointer(
+                      absorbing: !hasClinicConnected,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BetterText(
+                            text: availableSlots.isEmpty
+                                ? currentAccount.t('no_times_available')
+                                : (isTakenSlot
+                                    ? currentAccount.t('slot_already_taken', replacements: [formatTimeString(effectiveSlotTime)])
+                                    : currentAccount.t('selected_opening_slot')),
+                            size: 13.0,
+                            colour: (isTakenSlot || availableSlots.isEmpty) ? Colors.red : currentAccount.palette.textSecondary,
                           ),
-                        ),
-                      ],
-                      if (showChooseTimeSection)
-                        ChooseTimeSection(
-                          selectedDate: selectedDateTime,
-                          initialSlot: openSlotsForDay.contains(effectiveSlotTime)
-                              ? effectiveSlotTime
-                              : openSlotsForDay.first,
-                          bookedSlots: bookedSlots,
-                          openSlots: openSlotsForDay,
-                        ),
-                    ],
+                          if (isTakenSlot && !isPastDate && !isPastSlot && availableSlots.isNotEmpty) ...[
+                            const SizedBox(height: 16.0),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  await FirestoreService.joinWaitlist(
+                                    WaitlistEntry(
+                                      id: '',
+                                      accountId: currentAccount.id,
+                                      profileId: currentAccount.activeProfile.id,
+                                      clinicId: activeClinicId ?? '',
+                                      clientName: currentAccount.activeProfile.name,
+                                      preferredDateTime: selectedSlotStart,
+                                      appointmentType: currentAccount.t('follow_up'),
+                                    ),
+                                  );
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(currentAccount.t('waitlist_joined'))),
+                                  );
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(color: currentAccount.palette.primary, width: 1.5),
+                                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                ),
+                                icon: Icon(Icons.hourglass_top, color: currentAccount.palette.primary),
+                                label: BetterText(
+                                  text: currentAccount.t('join_waitlist'),
+                                  colour: currentAccount.palette.primary,
+                                  weight: 600,
+                                  size: 16.0,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (showChooseTimeSection)
+                            ChooseTimeSection(
+                              selectedDate: selectedDateTime,
+                              initialSlot: openSlotsForDay.contains(effectiveSlotTime)
+                                  ? effectiveSlotTime
+                                  : openSlotsForDay.first,
+                              bookedSlots: bookedSlots,
+                              openSlots: openSlotsForDay,
+                              clinicId: activeClinicId ?? '',
+                              onDateSelected: (day) {
+                                setState(() {
+                                  _offset = (day.year - now.year) * 12 + (day.month - now.month);
+                                  _selectedDay = day.day;
+                                });
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+
+              return GestureDetector(
+                onHorizontalDragEnd: (details) => navigateBySwipe(context, 'calendar', details),
+                child: SingleChildScrollView(
+                  child: ResponsivePageContainer(
+                    maxWidth: 1120,
+                    child: ResponsiveTwoColumn(
+                      leftFlex: 5,
+                      rightFlex: 6,
+                      gap: 24.0,
+                      left: calendarPanel,
+                      right: dayDetailsPanel,
+                    ),
                   ),
                 ),
               );
             },
           );
         },
+          );
+        },
       ),
-      bottomNavigationBar: const NavigationFooter(currentPage: 'calendar'),
     );
   }
 }

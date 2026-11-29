@@ -1,7 +1,7 @@
 import 'package:clinicflow/models/palette.dart';
 import 'package:clinicflow/models/translation.dart';
 
-enum UserRole { patient, staff }
+enum UserRole { patient, staff, admin }
 
 DateTime _parseDateTime(dynamic value, {DateTime? fallback}) {
   if (value == null) return fallback ?? DateTime.now();
@@ -17,11 +17,13 @@ DateTime _parseDateTime(dynamic value, {DateTime? fallback}) {
 
 class BookedSlot {
   final String id;
+  final String clinicId;
   final DateTime dateTime;
   final Duration duration;
 
   BookedSlot({
     required this.id,
+    this.clinicId = '',
     required this.dateTime,
     required this.duration,
   });
@@ -38,6 +40,7 @@ class BookedSlot {
   factory BookedSlot.fromMap(Map<String, dynamic> map, {String? docId}) {
     return BookedSlot(
       id: docId ?? map['appointmentId'] ?? '',
+      clinicId: map['clinicId'] ?? '',
       dateTime: _parseDateTime(map['dateTime']),
       duration: Duration(minutes: (map['duration'] as num?)?.toInt() ?? 30),
     );
@@ -152,6 +155,7 @@ class Appointment {
   String id;
   String accountId;
   String profileId;
+  String clinicId;
   String clientName;
   DateTime dateTime;
   Duration duration;
@@ -159,11 +163,13 @@ class Appointment {
   String reason;
   String status;
   String notes;
+  bool virtualCheckInEnabled;
 
   Appointment({
     required this.id,
     this.accountId = '',
     this.profileId = '',
+    this.clinicId = '',
     required this.clientName,
     required this.dateTime,
     required this.duration,
@@ -171,6 +177,7 @@ class Appointment {
     this.reason = '',
     required this.status,
     this.notes = '',
+    this.virtualCheckInEnabled = true,
   }) {
     Appointment.onCreated?.call(this);
   }
@@ -189,6 +196,7 @@ class Appointment {
       'id': id,
       'accountId': accountId,
       'profileId': profileId,
+      'clinicId': clinicId,
       'clientName': clientName,
       'dateTime': dateTime.toIso8601String(),
       'duration': duration.inMinutes,
@@ -196,6 +204,7 @@ class Appointment {
       'reason': reason,
       'status': status,
       'notes': notes,
+      'virtualCheckInEnabled': virtualCheckInEnabled,
     };
   }
 
@@ -204,6 +213,7 @@ class Appointment {
       id: docId ?? map['id'] ?? '',
       accountId: map['accountId'] ?? '',
       profileId: map['profileId'] ?? '',
+      clinicId: map['clinicId'] ?? '',
       clientName: map['clientName'] ?? '',
       dateTime: _parseDateTime(map['dateTime']),
       duration: Duration(minutes: (map['duration'] as num?)?.toInt() ?? 30),
@@ -211,6 +221,7 @@ class Appointment {
       reason: map['reason'] ?? '',
       status: map['status'] ?? 'Upcoming',
       notes: map['notes'] ?? '',
+      virtualCheckInEnabled: map['virtualCheckInEnabled'] ?? true,
     );
   }
 
@@ -275,6 +286,7 @@ class WaitlistEntry {
   String id;
   String accountId;
   String profileId;
+  String clinicId;
   String clientName;
   DateTime preferredDateTime;
   String appointmentType;
@@ -286,6 +298,7 @@ class WaitlistEntry {
     required this.id,
     required this.accountId,
     required this.profileId,
+    this.clinicId = '',
     required this.clientName,
     required this.preferredDateTime,
     this.appointmentType = 'Follow-up',
@@ -299,6 +312,7 @@ class WaitlistEntry {
       'id': id,
       'accountId': accountId,
       'profileId': profileId,
+      'clinicId': clinicId,
       'clientName': clientName,
       'preferredDateTime': preferredDateTime.toIso8601String(),
       'appointmentType': appointmentType,
@@ -313,6 +327,7 @@ class WaitlistEntry {
       id: docId ?? map['id'] ?? '',
       accountId: map['accountId'] ?? '',
       profileId: map['profileId'] ?? '',
+      clinicId: map['clinicId'] ?? '',
       clientName: map['clientName'] ?? '',
       preferredDateTime: _parseDateTime(map['preferredDateTime']),
       appointmentType: map['appointmentType'] ?? 'Follow-up',
@@ -325,12 +340,14 @@ class WaitlistEntry {
 
 class ClinicOpening {
   String id;
+  String clinicId;
   DateTime dateTime;
   int durationMinutes;
   DateTime createdAt;
 
   ClinicOpening({
     required this.id,
+    this.clinicId = '',
     required this.dateTime,
     this.durationMinutes = 30,
     DateTime? createdAt,
@@ -339,6 +356,7 @@ class ClinicOpening {
   Map<String, dynamic> toMap() {
     return {
       'id': id,
+      'clinicId': clinicId,
       'dateTime': dateTime.toIso8601String(),
       'durationMinutes': durationMinutes,
       'createdAt': createdAt.toIso8601String(),
@@ -348,6 +366,7 @@ class ClinicOpening {
   factory ClinicOpening.fromMap(Map<String, dynamic> map, {String? docId}) {
     return ClinicOpening(
       id: docId ?? map['id'] ?? '',
+      clinicId: map['clinicId'] ?? '',
       dateTime: _parseDateTime(map['dateTime']),
       durationMinutes: (map['durationMinutes'] as num?)?.toInt() ?? 30,
       createdAt: _parseDateTime(map['createdAt']),
@@ -362,6 +381,7 @@ class Account {
   String primaryPhone;
   DateTime dateOfBirth;
   UserRole role;
+  String clinicId;
 
   List<UserProfile> profiles;
   String activeProfileId;
@@ -375,6 +395,7 @@ class Account {
   bool use24HourTime;
   String privacyStatusText;
   AppLanguage language;
+  bool dyslexiaFriendly;
 
   Account({
     required this.id,
@@ -383,6 +404,7 @@ class Account {
     required this.primaryPhone,
     required this.dateOfBirth,
     this.role = UserRole.patient,
+    this.clinicId = '',
     required this.profiles,
     required this.activeProfileId,
     this.theme = 'Coastal',
@@ -394,6 +416,7 @@ class Account {
     this.use24HourTime = true,
     this.privacyStatusText = 'Review',
     this.language = AppLanguage.english,
+    this.dyslexiaFriendly = false,
   }) {
     Account.onCreated?.call(this);
   }
@@ -408,6 +431,7 @@ class Account {
       'primaryPhone': primaryPhone,
       'dateOfBirth': dateOfBirth.toIso8601String(),
       'role': role.name,
+      'clinicId': clinicId,
       'activeProfileId': activeProfileId,
       'theme': theme,
       'emailReminders': emailReminders,
@@ -418,6 +442,7 @@ class Account {
       'use24HourTime': use24HourTime,
       'privacyStatusText': privacyStatusText,
       'language': language.name,
+      'dyslexiaFriendly': dyslexiaFriendly,
     };
   }
 
@@ -429,7 +454,8 @@ class Account {
       primaryEmail: map['primaryEmail'] ?? '',
       primaryPhone: map['primaryPhone'] ?? '',
       dateOfBirth: _parseDateTime(map['dateOfBirth'], fallback: DateTime(1990, 1, 1)),
-      role: map['role'] == 'staff' ? UserRole.staff : UserRole.patient,
+      role: map['role'] == 'admin' ? UserRole.admin : (map['role'] == 'staff' ? UserRole.staff : UserRole.patient),
+      clinicId: map['clinicId'] ?? '',
       profiles: loadedProfiles,
       activeProfileId: map['activeProfileId'] ?? (loadedProfiles.isNotEmpty ? loadedProfiles.first.id : ''),
       theme: map['theme'] ?? 'Coastal',
@@ -441,6 +467,7 @@ class Account {
       use24HourTime: map['use24HourTime'] ?? true,
       privacyStatusText: map['privacyStatusText'] ?? 'Review',
       language: map['language'] == 'french' ? AppLanguage.french : AppLanguage.english,
+      dyslexiaFriendly: map['dyslexiaFriendly'] ?? false,
     );
   }
 
@@ -452,9 +479,14 @@ class Account {
     }
   }
 
-  bool get isStaff => role == UserRole.staff;
+  bool get isAdmin => role == UserRole.admin;
 
-  ColorPalette get palette => AppPalettes.fromName(theme);
+  bool get isStaff => role == UserRole.staff || role == UserRole.admin;
+
+  ColorPalette get palette {
+    final base = AppPalettes.fromName(theme);
+    return dyslexiaFriendly ? base.asDyslexiaFriendly() : base;
+  }
 
   UserProfile get activeProfile {
     if (profiles.isEmpty) {
@@ -496,6 +528,10 @@ class Account {
     use24HourTime = !use24HourTime;
   }
 
+  void toggleDyslexiaFriendly() {
+    dyslexiaFriendly = !dyslexiaFriendly;
+  }
+
   String t(String key, {List<String>? replacements}) => AppLocalizations.get(language, key, replacements);
 
   String translateStatus(String status) => AppLocalizations.translateStatus(language, status);
@@ -526,9 +562,9 @@ void loadDefaultAccount() {
         primaryPhone: '613-555-0142',
         notes: 'Patient exhibits stable post-operative recovery.',
         isAccountHolder: true,
-        upcomingBooking: 'Monday, 9 Nov · 14:30–15:00',
-        bookingSubInfo: 'Follow-up · Upcoming',
-        lastVisit: '26 Oct 2026',
+        upcomingBooking: 'No upcoming booking',
+        bookingSubInfo: '',
+        lastVisit: '',
       ),
       UserProfile(
         id: 'CL-1186',
@@ -541,8 +577,8 @@ void loadDefaultAccount() {
         notes: 'Annual check-up completed successfully.',
         isAccountHolder: false,
         upcomingBooking: 'No upcoming booking',
-        bookingSubInfo: 'Last visit: Today at 12:00 · Done',
-        lastVisit: 'Today at 12:00',
+        bookingSubInfo: '',
+        lastVisit: '',
       ),
       UserProfile(
         id: 'CL-1253',
@@ -554,9 +590,9 @@ void loadDefaultAccount() {
         primaryPhone: '613-555-0142',
         notes: 'Scheduled for initial consultation.',
         isAccountHolder: false,
-        upcomingBooking: 'Tuesday, 10 Nov · 10:00–10:45',
-        bookingSubInfo: 'Initial consultation · Confirmed',
-        lastVisit: '15 Sep 2026',
+        upcomingBooking: 'No upcoming booking',
+        bookingSubInfo: '',
+        lastVisit: '',
       ),
     ],
   );

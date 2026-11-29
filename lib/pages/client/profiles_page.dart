@@ -29,30 +29,37 @@ class FamilyMemberCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  BetterText(text: profile.name, weight: 600, size: 16.0),
-                  if (isActive) ...[
-                    const SizedBox(width: 8.0),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
-                      decoration: BoxDecoration(
-                        color: currentAccount.palette.primary,
-                        borderRadius: BorderRadius.circular(6.0),
+              Expanded(
+                child: Wrap(
+                  spacing: 8.0,
+                  runSpacing: 4.0,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    BetterText(text: profile.name, weight: 600, size: 16.0),
+                    if (isActive)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 2.0),
+                        decoration: BoxDecoration(
+                          color: currentAccount.palette.primary,
+                          borderRadius: BorderRadius.circular(6.0),
+                        ),
+                        child: BetterText(
+                          text: currentAccount.t('active'),
+                          size: 10.0,
+                          colour: Colors.white,
+                          weight: 600,
+                        ),
                       ),
-                      child: BetterText(
-                        text: currentAccount.t('active'),
-                        size: 10.0,
-                        colour: Colors.white,
-                        weight: 600,
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
-              Row(
+              const SizedBox(width: 8.0),
+              Wrap(
+                spacing: 6.0,
+                runSpacing: 4.0,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
@@ -67,7 +74,6 @@ class FamilyMemberCard extends StatelessWidget {
                       weight: 600,
                     ),
                   ),
-                  const SizedBox(width: 6.0),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
                     decoration: BoxDecoration(
@@ -79,14 +85,12 @@ class FamilyMemberCard extends StatelessWidget {
                       size: 11.0, colour: currentAccount.palette.textPrimary, weight: 600,
                     ),
                   ),
-                  if (!profile.isAccountHolder && onDelete != null) ...[
-                    const SizedBox(width: 8.0),
+                  if (!profile.isAccountHolder && onDelete != null)
                     IconButton(
                       icon: const Icon(Icons.delete_outline, size: 18, color: Colors.red),
                       onPressed: onDelete,
                       tooltip: currentAccount.t('remove_profile_tooltip'),
                     ),
-                  ],
                 ],
               ),
             ],
@@ -214,119 +218,135 @@ class _ProfilesPageState extends State<ProfilesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: currentAccount.palette.background,
-      appBar: AppBar(
-        backgroundColor: currentAccount.palette.background,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const HelpMenuButton(),
-        title: BetterText(text: currentAccount.t('family_profiles'), size: 24.0, colour: currentAccount.palette.textPrimary),
-        actions: const [Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton())],
-      ),
+    return ResponsiveNavigationScaffold(
+      currentPage: 'profiles',
+      title: currentAccount.t('family_profiles'),
       body: StreamBuilder<List<UserProfile>>(
         stream: FirestoreService.streamProfiles(currentAccount.id),
         builder: (context, snapshot) {
           final profiles = snapshot.data ?? currentAccount.profiles;
+          final bool landscape = isLandscapeLayout(context);
+
+          Widget buildCard(UserProfile profile) => FamilyMemberCard(
+                profile: profile,
+                isActive: profile.id == currentAccount.activeProfileId,
+                onSelectProfile: () async {
+                  setState(() {
+                    currentAccount.activeProfileId = profile.id;
+                  });
+                  await FirestoreService.saveAccount(currentAccount);
+                },
+                onManage: () => _manageProfile(profile),
+                onDelete: profile.isAccountHolder ? null : () => _removeProfile(profile, profiles),
+              );
 
           return GestureDetector(
             onHorizontalDragEnd: (details) => navigateBySwipe(context, 'profiles', details),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BetterText(
-                    text: currentAccount.t('manage_family_desc'),
-                    size: 14.0,
-                    colour: currentAccount.palette.textSecondary,
-                  ),
-                  const SizedBox(height: 16.0),
-                  Container(
-                    padding: const EdgeInsets.all(16.0),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
-                      borderRadius: const BorderRadius.all(Radius.circular(10.0)),
-                      color: currentAccount.palette.secondary,
+              child: ResponsivePageContainer(
+                maxWidth: 1080,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BetterText(
+                      text: currentAccount.t('manage_family_desc'),
+                      size: 14.0,
+                      colour: currentAccount.palette.textSecondary,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 16.0),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16.0),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
+                        borderRadius: const BorderRadius.all(Radius.circular(10.0)),
+                        color: currentAccount.palette.secondary,
+                      ),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16.0,
+                        runSpacing: 12.0,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              BetterText(
+                                text: "${profiles.length} ${currentAccount.t('family_members')}",
+                                weight: 600,
+                                size: 16.0,
+                                colour: currentAccount.palette.textPrimary,
+                              ),
+                              const SizedBox(height: 4.0),
+                              BetterText(
+                                text: currentAccount.t('add_new_family_member_below'),
+                                size: 12.0,
+                                colour: currentAccount.palette.textSecondary,
+                              ),
+                            ],
+                          ),
+                          FilledButton.icon(
+                            onPressed: () => _addNewMember(profiles),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: currentAccount.palette.primary,
+                              padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10.0),
+                              ),
+                            ),
+                            icon: const Icon(Icons.add, color: Colors.white),
+                            label: BetterText(
+                              text: currentAccount.t('add_new_member'),
+                              colour: Colors.white,
+                              weight: 600,
+                              size: 14.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24.0),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         BetterText(
-                          text: "${profiles.length} ${currentAccount.t('family_members')}",
+                          text: currentAccount.t('registered_family_members'),
+                          size: 18.0,
                           weight: 600,
-                          size: 16.0,
                           colour: currentAccount.palette.textPrimary,
                         ),
-                        const SizedBox(height: 4.0),
                         BetterText(
-                          text: currentAccount.t('add_new_family_member_below'),
+                          text: "${profiles.length} ${currentAccount.t('members')}",
                           size: 12.0,
                           colour: currentAccount.palette.textSecondary,
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 24.0),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      BetterText(
-                        text: currentAccount.t('registered_family_members'),
-                        size: 18.0,
-                        weight: 600,
-                        colour: currentAccount.palette.textPrimary,
-                      ),
-                      BetterText(
-                        text: "${profiles.length} ${currentAccount.t('members')}",
-                        size: 12.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                  Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
-                  for (var profile in profiles)
-                    FamilyMemberCard(
-                      profile: profile,
-                      isActive: profile.id == currentAccount.activeProfileId,
-                      onSelectProfile: () async {
-                        setState(() {
-                          currentAccount.activeProfileId = profile.id;
-                        });
-                        await FirestoreService.saveAccount(currentAccount);
-                      },
-                      onManage: () => _manageProfile(profile),
-                      onDelete: profile.isAccountHolder ? null : () => _removeProfile(profile, profiles),
-                    ),
-                  const SizedBox(height: 12.0),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => _addNewMember(profiles),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: currentAccount.palette.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16.0),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                        ),
-                      ),
-                      icon: const Icon(Icons.add, color: Colors.white),
-                      label: BetterText(
-                        text: currentAccount.t('add_new_member'),
-                        colour: Colors.white,
-                        weight: 600,
-                        size: 16.0,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24.0),
-                ],
+                    Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
+                    if (landscape)
+                      for (int i = 0; i < profiles.length; i += 2)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: buildCard(profiles[i])),
+                            const SizedBox(width: 24.0),
+                            Expanded(
+                              child: i + 1 < profiles.length
+                                  ? buildCard(profiles[i + 1])
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        )
+                    else
+                      for (var profile in profiles) buildCard(profile),
+                    const SizedBox(height: 24.0),
+                  ],
+                ),
               ),
             ),
           );
         },
       ),
-      bottomNavigationBar: const NavigationFooter(currentPage: 'profiles'),
     );
   }
 }
@@ -451,105 +471,114 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _nameController,
-              style: TextStyle(color: palette.textPrimary),
-              decoration: themedInputDecoration(labelText: currentAccount.t('full_name_min')),
-            ),
-            const SizedBox(height: 12.0),
-            TextField(
-              controller: _phoneController,
-              style: TextStyle(color: palette.textPrimary),
-              decoration: themedInputDecoration(labelText: currentAccount.t('secondary_phone')),
-            ),
-            const SizedBox(height: 12.0),
-            TextField(
-              controller: _dobController,
-              style: TextStyle(color: palette.textPrimary),
-              decoration: themedInputDecoration(labelText: currentAccount.t('dob_format')),
-            ),
-            const SizedBox(height: 24.0),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: ResponsivePageContainer(
+          maxWidth: 960,
+          child: ResponsiveTwoColumn(
+            gap: 28.0,
+            left: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                BetterText(
-                  text: 'Associated clinics (${associatedClinics.length})',
-                  size: 16.0,
-                  weight: 600,
-                  colour: palette.textPrimary,
+                TextField(
+                  controller: _nameController,
+                  style: themedTextStyle(colour: palette.textPrimary),
+                  decoration: themedInputDecoration(labelText: currentAccount.t('full_name_min')),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    currentAccount.activeProfileId = target.id;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const AddClinicPage()),
-                    ).then((_) {
-                      if (mounted) setState(() {});
-                    });
-                  },
-                  icon: Icon(Icons.add, size: 18, color: palette.primary),
-                  label: BetterText(
-                    text: 'Add clinic',
-                    size: 13.0,
-                    weight: 600,
-                    colour: palette.primary,
+                const SizedBox(height: 12.0),
+                TextField(
+                  controller: _phoneController,
+                  style: themedTextStyle(colour: palette.textPrimary),
+                  decoration: themedInputDecoration(labelText: currentAccount.t('secondary_phone')),
+                ),
+                const SizedBox(height: 12.0),
+                TextField(
+                  controller: _dobController,
+                  style: themedTextStyle(colour: palette.textPrimary),
+                  decoration: themedInputDecoration(labelText: currentAccount.t('dob_format')),
+                ),
+                const SizedBox(height: 20.0),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton(
+                    onPressed: _saveProfile,
+                    style: FilledButton.styleFrom(backgroundColor: palette.primary),
+                    child: BetterText(
+                      text: currentAccount.t('save'),
+                      size: 15.0,
+                      weight: 600,
+                      colour: Colors.white,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8.0),
-            if (associatedClinics.isEmpty)
-              BetterText(
-                text: 'No clinics associated with ${target.name} yet.',
-                size: 13.0,
-                colour: palette.textSecondary,
-              )
-            else
-              for (final clinic in associatedClinics)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8.0),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: palette.smoke),
-                    borderRadius: BorderRadius.circular(10.0),
-                  ),
-                  child: ListTile(
-                    title: BetterText(
-                      text: clinic.name,
-                      size: 15.0,
+            right: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    BetterText(
+                      text: 'Associated clinics (${associatedClinics.length})',
+                      size: 16.0,
                       weight: 600,
                       colour: palette.textPrimary,
                     ),
-                    subtitle: BetterText(
-                      text: '${clinic.specialty} · ${clinic.address}',
-                      size: 12.0,
-                      colour: palette.textSecondary,
+                    TextButton.icon(
+                      onPressed: () {
+                        currentAccount.activeProfileId = target.id;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const AddClinicPage()),
+                        ).then((_) {
+                          if (mounted) setState(() {});
+                        });
+                      },
+                      icon: Icon(Icons.add, size: 18, color: palette.primary),
+                      label: BetterText(
+                        text: 'Add clinic',
+                        size: 13.0,
+                        weight: 600,
+                        colour: palette.primary,
+                      ),
                     ),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
-                      onPressed: () => _removeClinic(clinic.id),
+                  ],
+                ),
+                const SizedBox(height: 8.0),
+                if (associatedClinics.isEmpty)
+                  BetterText(
+                    text: 'No clinics associated with ${target.name} yet.',
+                    size: 13.0,
+                    colour: palette.textSecondary,
+                  )
+                else
+                  for (final clinic in associatedClinics)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8.0),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: palette.smoke),
+                        borderRadius: BorderRadius.circular(10.0),
+                      ),
+                      child: ListTile(
+                        title: BetterText(
+                          text: clinic.name,
+                          size: 15.0,
+                          weight: 600,
+                          colour: palette.textPrimary,
+                        ),
+                        subtitle: BetterText(
+                          text: '${clinic.specialty} · ${clinic.address}',
+                          size: 12.0,
+                          colour: palette.textSecondary,
+                        ),
+                        trailing: IconButton(
+                          icon: const Icon(Icons.remove_circle_outline, color: Colors.red),
+                          onPressed: () => _removeClinic(clinic.id),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-            const SizedBox(height: 24.0),
-            SizedBox(
-              height: 48,
-              child: FilledButton(
-                onPressed: _saveProfile,
-                style: FilledButton.styleFrom(backgroundColor: palette.primary),
-                child: BetterText(
-                  text: currentAccount.t('save'),
-                  size: 15.0,
-                  weight: 600,
-                  colour: Colors.white,
-                ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

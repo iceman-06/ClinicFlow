@@ -146,7 +146,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
               TextField(
                 controller: notesController,
                 maxLines: 4,
-                style: TextStyle(color: currentAccount.palette.textPrimary),
+                style: themedTextStyle(colour: currentAccount.palette.textPrimary),
                 decoration: themedInputDecoration(
                   hintText: currentAccount.t('patient_notes_placeholder'),
                 ),
@@ -157,7 +157,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
               TextField(
                 controller: medReminderController,
                 maxLines: 2,
-                style: TextStyle(color: currentAccount.palette.textPrimary),
+                style: themedTextStyle(colour: currentAccount.palette.textPrimary),
                 decoration: themedInputDecoration(
                   hintText: currentAccount.t('medication_reminder_hint'),
                 ),
@@ -204,65 +204,76 @@ class _ProfilesPageState extends State<ProfilesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: currentAccount.palette.background,
-      appBar: AppBar(
-        backgroundColor: currentAccount.palette.background,
-        centerTitle: true,
-        leadingWidth: 56,
-        leading: const HelpMenuButton(),
-        title: BetterText(text: currentAccount.t('profiles'), size: 24.0, colour: currentAccount.palette.textPrimary),
-        actions: const [Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton())],
-      ),
+    return ResponsiveNavigationScaffold(
+      currentPage: 'profiles',
+      title: currentAccount.t('profiles'),
       body: StreamBuilder<List<UserProfile>>(
         stream: FirestoreService.streamAllProfilesForStaff(),
         builder: (context, snapshot) {
           final profiles = snapshot.data ?? currentAccount.profiles;
+          final bool landscape = isLandscapeLayout(context);
+
+          Widget buildCard(UserProfile profile) => StaffProfileCard(
+                profile: profile,
+                onViewProfile: () => _manageClient(profile),
+                onBookForClient: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => const staff_calendar.CalendarPage()),
+                  );
+                },
+                onManage: () => _manageClient(profile),
+              );
 
           return GestureDetector(
             onHorizontalDragEnd: (details) => navigateBySwipe(context, 'profiles', details),
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BetterText(
-                    text: currentAccount.t('search_clients_desc'),
-                    size: 14.0,
-                    colour: currentAccount.palette.textSecondary,
-                  ),
-                  const SizedBox(height: 20.0),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      BetterText(
-                        text: "${profiles.length} ${currentAccount.t('clients')}",
-                        size: 12.0,
-                        colour: currentAccount.palette.textSecondary,
-                      ),
-                    ],
-                  ),
-                  Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
-                  for (var profile in profiles)
-                    StaffProfileCard(
-                      profile: profile,
-                      onViewProfile: () => _manageClient(profile),
-                      onBookForClient: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => const staff_calendar.CalendarPage()),
-                        );
-                      },
-                      onManage: () => _manageClient(profile),
+              child: ResponsivePageContainer(
+                maxWidth: 1080,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    BetterText(
+                      text: currentAccount.t('search_clients_desc'),
+                      size: 14.0,
+                      colour: currentAccount.palette.textSecondary,
                     ),
-                  const SizedBox(height: 24.0),
-                ],
+                    const SizedBox(height: 20.0),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        BetterText(
+                          text: "${profiles.length} ${currentAccount.t('clients')}",
+                          size: 12.0,
+                          colour: currentAccount.palette.textSecondary,
+                        ),
+                      ],
+                    ),
+                    Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
+                    if (landscape)
+                      for (int i = 0; i < profiles.length; i += 2)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: buildCard(profiles[i])),
+                            const SizedBox(width: 24.0),
+                            Expanded(
+                              child: i + 1 < profiles.length
+                                  ? buildCard(profiles[i + 1])
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        )
+                    else
+                      for (var profile in profiles) buildCard(profile),
+                    const SizedBox(height: 24.0),
+                  ],
+                ),
               ),
             ),
           );
         },
       ),
-      bottomNavigationBar: const NavigationFooter(currentPage: 'profiles'),
     );
   }
 }
