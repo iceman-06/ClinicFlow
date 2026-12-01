@@ -134,7 +134,7 @@ class FamilyMemberCard extends StatelessWidget {
             colour: currentAccount.palette.textSecondary,
           ),
           const SizedBox(height: 8.0),
-          BetterText(text: profile.upcomingBooking == 'No upcoming booking' ? currentAccount.t('no_upcoming_booking') : profile.upcomingBooking, size: 14.0, weight: 500),
+          BetterText(text: profile.upcomingBooking == 'No upcoming booking' ? currentAccount.t('no_upcoming_booking') : formatEmbedded24HourTimes(profile.upcomingBooking), size: 14.0, weight: 500),
           if (profile.bookingSubInfo.isNotEmpty) ...[
             const SizedBox(height: 2.0),
             BetterText(
@@ -480,9 +480,7 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
   Widget build(BuildContext context) {
     final palette = currentAccount.palette;
     final target = _targetProfile;
-    final associatedClinics = sampleClinics
-        .where((c) => target.clinicIds.contains(c.id))
-        .toList();
+
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -500,8 +498,15 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
           colour: palette.textPrimary,
         ),
       ),
-      body: SingleChildScrollView(
-        child: ResponsivePageContainer(
+      body: StreamBuilder<List<Clinic>>(
+        stream: FirestoreService.streamClinics(),
+        builder: (context, clinicSnap) {
+          final allClinics = clinicSnap.data ?? const <Clinic>[];
+          final associatedClinics = allClinics
+              .where((c) => target.clinicIds.contains(c.id))
+              .toList();
+          return SingleChildScrollView(
+            child: ResponsivePageContainer(
           maxWidth: 960,
           child: ResponsiveTwoColumn(
             gap: 28.0,
@@ -610,6 +615,8 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
             ),
           ),
         ),
+      );
+        },
       ),
     );
   }

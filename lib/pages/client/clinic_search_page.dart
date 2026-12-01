@@ -60,7 +60,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
         final ratingCmp = b.rating.compareTo(a.rating);
         if (ratingCmp != 0) return ratingCmp;
       }
-      return a.distanceKmFrom(_searchArea.center).compareTo(b.distanceKmFrom(_searchArea.center));
+      return a.distanceKmFrom(uOttawaCampusLocation).compareTo(b.distanceKmFrom(uOttawaCampusLocation));
     });
 
     return items;
@@ -82,7 +82,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
     }
   }
 
-  Future<void> _openFilters() async {
+  Future<void> _openFilters(List<Clinic> allClinics) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
@@ -91,7 +91,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
           initialMinRating: _minRating,
           initialSortByRating: _sortByRating,
           searchArea: _searchArea,
-          matchingCount: _filterClinics(sampleClinics).length,
+          matchingCount: _filterClinics(allClinics).length,
         ),
       ),
     );
@@ -215,7 +215,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                 ),
                 subtitle: BetterText(
                   text:
-                      '${_selectedPreviewClinic!.specialty} · ${_selectedPreviewClinic!.distanceKmFrom(_searchArea.center).toStringAsFixed(1)} km · ★ ${_selectedPreviewClinic!.rating}',
+                      '${_selectedPreviewClinic!.specialty} · ${_selectedPreviewClinic!.distanceKmFrom(uOttawaCampusLocation).toStringAsFixed(1)} km · ★ ${_selectedPreviewClinic!.rating}',
                   size: 12.0,
                   colour: palette.textSecondary,
                 ),
@@ -249,7 +249,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
 
   Widget _buildClinicRow(int index, Clinic clinic) {
     final palette = currentAccount.palette;
-    final distKm = clinic.distanceKmFrom(_searchArea.center).toStringAsFixed(1);
+    final distKm = clinic.distanceKmFrom(uOttawaCampusLocation).toStringAsFixed(1);
 
     return Column(
       children: [
@@ -293,7 +293,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                 colour: palette.textSecondary,
               ),
               BetterText(
-                text: clinic.hoursStatus,
+                text: formatEmbedded24HourTimes(clinic.hoursStatus),
                 size: 12.0,
                 weight: 500,
                 colour: palette.primary,
@@ -329,7 +329,8 @@ class _AddClinicPageState extends State<AddClinicPage> {
       body: StreamBuilder<List<Clinic>>(
         stream: FirestoreService.streamClinics(),
         builder: (context, clinicSnap) {
-          final clinics = _filterClinics(clinicSnap.data ?? sampleClinics);
+          final allClinics = clinicSnap.data ?? const <Clinic>[];
+          final clinics = _filterClinics(allClinics);
           return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -365,7 +366,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                 ),
                 const SizedBox(width: 6),
                 OutlinedButton(
-                  onPressed: _openFilters,
+                  onPressed: () => _openFilters(allClinics),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(44, 44),
                     padding: EdgeInsets.zero,
@@ -1019,7 +1020,7 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final palette = currentAccount.palette;
-    final distKm = widget.clinic.distanceKmFrom(widget.searchArea.center).toStringAsFixed(1);
+    final distKm = widget.clinic.distanceKmFrom(uOttawaCampusLocation).toStringAsFixed(1);
     final isAdded = currentAccount.activeProfile.hasClinic(widget.clinic.id);
 
     return Scaffold(
@@ -1089,7 +1090,7 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
                   colour: palette.textSecondary,
                 ),
                 BetterText(
-                  text: widget.clinic.hoursStatus,
+                  text: formatEmbedded24HourTimes(widget.clinic.hoursStatus),
                   size: 13.0,
                   weight: 600,
                   colour: palette.primary,

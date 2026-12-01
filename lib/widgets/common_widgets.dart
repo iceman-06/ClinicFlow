@@ -52,6 +52,8 @@ class BetterText extends StatelessWidget {
   final int? weight;
   final Color? colour;
   final TextAlign? align;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const BetterText({
     super.key,
@@ -60,6 +62,8 @@ class BetterText extends StatelessWidget {
     this.weight,
     this.colour,
     this.align,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -72,6 +76,8 @@ class BetterText extends StatelessWidget {
         weight: weight,
       ),
       textAlign: align ?? TextAlign.start,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }
@@ -969,4 +975,12 @@ String formatTimeString(String hhmm) {
 
 String formatDateTimeTime(DateTime dt) {
   return getTime(timeOfDay: TimeOfDay(hour: dt.hour, minute: dt.minute));
+}
+
+String formatEmbedded24HourTimes(String input) {
+  if (currentAccount.use24HourTime) return input;
+  return input.replaceAllMapped(
+    RegExp(r'\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[AP]M\b)', caseSensitive: false),
+    (m) => formatTimeString('${m.group(1)}:${m.group(2)}'),
+  );
 }

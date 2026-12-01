@@ -31,13 +31,45 @@ class FirestoreService {
   static CollectionReference<Map<String, dynamic>> get clinicsRef =>
       _db.collection('clinics');
 
-  static String _formatShortDateTime(DateTime dt) {
+  static String _formatHm(DateTime dt) {
     final hh = dt.hour.toString().padLeft(2, '0');
     final mm = dt.minute.toString().padLeft(2, '0');
-    final timeStr = currentAccount.use24HourTime
+    return currentAccount.use24HourTime
         ? '$hh:$mm'
         : '${dt.hour % 12 == 0 ? 12 : dt.hour % 12}:$mm ${dt.hour >= 12 ? 'PM' : 'AM'}';
+  }
+
+  static String _formatShortDateTime(DateTime dt) {
+    final timeStr = _formatHm(dt);
     return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} · $timeStr';
+  }
+
+  static CollectionReference<Map<String, dynamic>> get mailRef =>
+      _db.collection('mail');
+
+  /// Queues a confirmation email document in Firestore (`mail` collection).
+  /// Compatible with the Firebase Trigger Email extension.
+  static Future<void> queueConfirmationEmail({
+    required String toEmail,
+    required String subject,
+    required String text,
+    String type = 'confirmation',
+  }) async {
+    final clean = toEmail.trim();
+    if (clean.isEmpty) return;
+    try {
+      await mailRef.add({
+        'to': [clean],
+        'message': {
+          'subject': subject,
+          'text': text,
+        },
+        'type': type,
+        'createdAt': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {
+      // Ignore if mail collection rules or extension are not configured.
+    }
   }
 
   /// Loads an existing account from `accounts/{uid}` and its `profiles` subcollection,
@@ -442,8 +474,8 @@ class FirestoreService {
     if (appointment.accountId.isNotEmpty && appointment.profileId.isNotEmpty) {
       final dt = appointment.dateTime;
       final end = appointment.endDateTime;
-      final startStr = '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-      final endStr = '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+      final startStr = _formatHm(dt);
+      final endStr = _formatHm(end);
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
       final summary = '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · $startStr–$endStr';
@@ -463,6 +495,22 @@ class FirestoreService {
         ),
         type: 'appointment',
       );
+
+      String targetEmail = appointment.accountId == currentAccount.id ? currentAccount.primaryEmail : '';
+      if (targetEmail.isEmpty) {
+        try {
+          final accSnap = await accountsRef.doc(appointment.accountId).get();
+          targetEmail = (accSnap.data()?['primaryEmail'] as String?) ?? '';
+        } catch (_) {}
+      }
+      if (targetEmail.isNotEmpty) {
+        await queueConfirmationEmail(
+          toEmail: targetEmail,
+          subject: 'ClinicFlow Appointment Confirmation',
+          text: 'Your appointment for ${appointment.clientName} is booked for $summary (${appointment.description}).',
+          type: 'appointment_confirmation',
+        );
+      }
     }
 
     return docRef.id;
@@ -593,29 +641,21 @@ class FirestoreService {
 
   static Stream<List<Clinic>> streamClinics() {
     return clinicsRef.snapshots().map((snap) {
-      final Map<String, Clinic> byId = {
-        for (final c in sampleClinics) c.id: c,
-      };
-      for (final doc in snap.docs) {
-        final clinic = Clinic.fromMap(doc.data(), docId: doc.id);
-        byId[clinic.id] = clinic;
-      }
-      return byId.values.toList();
+      return snap.docs
+          .map((doc) => Clinic.fromMap(doc.data(), docId: doc.id))
+          .toList();
     });
   }
 
   static Future<List<Clinic>> fetchClinics() async {
-    final Map<String, Clinic> byId = {
-      for (final c in sampleClinics) c.id: c,
-    };
     try {
       final snap = await clinicsRef.get();
-      for (final doc in snap.docs) {
-        final clinic = Clinic.fromMap(doc.data(), docId: doc.id);
-        byId[clinic.id] = clinic;
-      }
-    } catch (_) {}
-    return byId.values.toList();
+      return snap.docs
+          .map((doc) => Clinic.fromMap(doc.data(), docId: doc.id))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
   }
 
   static Future<String> addClinic(Clinic clinic) async {
@@ -631,6 +671,18 @@ class FirestoreService {
   static Future<void> updateClinic(Clinic clinic) async {
     if (clinic.id.isEmpty) return;
     await clinicsRef.doc(clinic.id).set(clinic.toMap(), SetOptions(merge: true));
+  }
+
+  static Future<void> updateClinicRatingAndReviews(
+    String clinicId,
+    double rating,
+    int reviewCount,
+  ) async {
+    if (clinicId.isEmpty) return;
+    await clinicsRef.doc(clinicId).set({
+      'rating': rating,
+      'reviewCount': reviewCount,
+    }, SetOptions(merge: true));
   }
 
   static Future<void> setClinicAdminByEmail(String clinicId, String email) async {
@@ -722,7 +774,7 @@ class FirestoreService {
     const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     final dt = appt.dateTime;
     final end = appt.endDateTime;
-    String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    String hm(DateTime t) => _formatHm(t);
     return '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · ${hm(dt)}–${hm(end)}';
   }
 

@@ -65,7 +65,7 @@ class StaffProfileCard extends StatelessWidget {
           BetterText(
             text: profile.upcomingBooking == 'No upcoming booking'
                 ? currentAccount.t('no_upcoming_booking')
-                : profile.upcomingBooking,
+                : formatEmbedded24HourTimes(profile.upcomingBooking),
             size: 14.0,
             weight: 500,
             colour: currentAccount.palette.textPrimary,
