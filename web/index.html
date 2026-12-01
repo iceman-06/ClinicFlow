@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,8 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="ClinicFlow: book, manage and check in to clinic appointments online, with family profiles, waitlist alerts, French and dyslexia-friendly modes.">
+  <meta name="theme-color" content="#106C67">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the
@@ -35,16 +36,36 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="clinicflow">
+  <meta name="apple-mobile-web-app-title" content="ClinicFlow">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>clinicflow</title>
+  <title>ClinicFlow · Clinic booking made simple</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <div id="cf-loading" role="status" aria-live="polite"
+       style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#ffffff;font-family:Roboto,Arial,sans-serif;color:#106C67;z-index:0">
+    <img src="icons/Icon-192.png" alt="" width="96" height="96" style="border-radius:22px">
+    <div style="font-size:28px;font-weight:600">ClinicFlow</div>
+    <div style="width:160px;height:4px;background:#E8F2EE;border-radius:2px;overflow:hidden">
+      <div id="cf-bar" style="width:40%;height:100%;background:#106C67;border-radius:2px"></div>
+    </div>
+    <div style="font-size:14px;color:#5f6b6a">Loading… / Chargement…</div>
+  </div>
+  <style>
+    @keyframes cf-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    #cf-bar { animation: cf-slide 1.1s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { #cf-bar { animation: none; width: 100%; } }
+  </style>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('cf-loading');
+      if (el) el.remove();
+    });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
