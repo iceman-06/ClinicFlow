@@ -36,6 +36,7 @@ TextStyle themedTextStyle({
   final int baseWeight = weight ?? 400;
 
   return TextStyle(
+    fontFamily: 'Poppins',
     color: colour ?? currentAccount.palette.textPrimary,
     fontSize: dyslexia ? baseSize + 1.5 : baseSize,
     fontWeight: FontWeight(dyslexia && baseWeight < 500 ? 500 : baseWeight),
@@ -486,7 +487,7 @@ class NavigationFooter extends StatelessWidget {
     final bool isClinicMgmt = currentPage == 'clinic_management';
     final bool isStats = currentPage == 'statistics';
     final bool isSettings = currentPage == 'settings';
-    final double iconSize = isStaff ? 30 : 36;
+    final double iconSize = isStaff ? 26 : 28;
 
     void navTo(Widget target) {
       Navigator.pushReplacement(
@@ -503,11 +504,7 @@ class NavigationFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 0),
       decoration: BoxDecoration(
         color: palette.background,
-        border: Border.all(
-          color: palette.textPrimary,
-          width: 2.0,
-          strokeAlign: BorderSide.strokeAlignOutside,
-        ),
+        border: Border(top: BorderSide(color: palette.smoke, width: 1.0)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -516,51 +513,57 @@ class NavigationFooter extends StatelessWidget {
             onPressed: isHome
                 ? null
                 : () => navTo(isStaff ? const staff_home.HomePage() : const client_home.HomePage()),
-            icon: Icon(Icons.home, color: isHome ? palette.textSecondary : palette.primary),
+            icon: Icon(Icons.home, color: isHome ? palette.primary : palette.textSecondary),
             tooltip: currentAccount.t('home'),
             iconSize: iconSize,
+            style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
           ),
           IconButton(
             onPressed: isCalendar
                 ? null
                 : () => navTo(isStaff ? const staff_calendar.CalendarPage() : const client_calendar.CalendarPage()),
-            icon: Icon(Icons.calendar_month, color: isCalendar ? palette.textSecondary : palette.primary),
+            icon: Icon(Icons.calendar_month, color: isCalendar ? palette.primary : palette.textSecondary),
             tooltip: currentAccount.t('calendar'),
             iconSize: iconSize,
+            style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
           ),
           IconButton(
             onPressed: isProfiles
                 ? null
                 : () => navTo(isStaff ? const staff_profiles.ProfilesPage() : const client_profiles.ProfilesPage()),
-            icon: Icon(Icons.people, color: isProfiles ? palette.textSecondary : palette.primary),
+            icon: Icon(Icons.people, color: isProfiles ? palette.primary : palette.textSecondary),
             tooltip: currentAccount.t('profiles'),
             iconSize: iconSize,
+            style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
           ),
           if (isStaff)
             IconButton(
               onPressed: isClinicMgmt
                   ? null
                   : () => navTo(const staff_clinic.ClinicManagementPage()),
-              icon: Icon(Icons.local_hospital_outlined, color: isClinicMgmt ? palette.textSecondary : palette.primary),
+              icon: Icon(Icons.local_hospital_outlined, color: isClinicMgmt ? palette.primary : palette.textSecondary),
               tooltip: currentAccount.t('clinic_management'),
               iconSize: iconSize,
+              style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
             ),
           if (currentAccount.isAdmin)
             IconButton(
               onPressed: isStats
                   ? null
                   : () => navTo(const staff_stats.StatisticsPage()),
-              icon: Icon(Icons.bar_chart_outlined, color: isStats ? palette.textSecondary : palette.primary),
+              icon: Icon(Icons.bar_chart_outlined, color: isStats ? palette.primary : palette.textSecondary),
               tooltip: currentAccount.t('statistics'),
               iconSize: iconSize,
+              style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
             ),
           IconButton(
             onPressed: isSettings
                 ? null
                 : () => navTo(isStaff ? const staff_settings.SettingsPage() : const client_settings.SettingsPage()),
-            icon: Icon(Icons.settings, color: isSettings ? palette.textSecondary : palette.primary),
+            icon: Icon(Icons.settings, color: isSettings ? palette.primary : palette.textSecondary),
             tooltip: currentAccount.t('settings'),
             iconSize: iconSize,
+            style: IconButton.styleFrom(disabledBackgroundColor: palette.secondary),
           ),
         ],
       ),

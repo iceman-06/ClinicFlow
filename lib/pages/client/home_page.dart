@@ -70,6 +70,34 @@ class UpcomingAppointment extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Container(
+            width: 48.0,
+            padding: const EdgeInsets.symmetric(vertical: 6.0),
+            decoration: BoxDecoration(
+              color: currentAccount.palette.secondary,
+              borderRadius: BorderRadius.circular(12.0),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BetterText(
+                  text: getMonth(truncate: true, dateTime: date).toUpperCase(),
+                  size: 10.0,
+                  weight: 700,
+                  colour: currentAccount.palette.primary,
+                  align: TextAlign.center,
+                ),
+                BetterText(
+                  text: '${date.day}',
+                  size: 17.0,
+                  weight: 700,
+                  colour: currentAccount.palette.primary,
+                  align: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12.0),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -284,22 +312,66 @@ class _HomePageState extends State<HomePage> {
                 : '${formatDateTimeTime(nextAppt.dateTime)}–${formatDateTimeTime(nextAppt.endDateTime)}';
           }
 
-          final checkInSection = Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6.0),
+          final bool wide = isLandscapeLayout(context);
+          final String firstName = currentAccount.activeProfile.name.trim().split(' ').first;
+
+          final heroBanner = Container(
+            margin: const EdgeInsets.only(top: 6.0, bottom: 10.0),
+            padding: EdgeInsets.fromLTRB(wide ? 32.0 : 20.0, wide ? 28.0 : 20.0, wide ? 24.0 : 12.0, wide ? 28.0 : 20.0),
+            decoration: BoxDecoration(
+              color: palette.secondary,
+              borderRadius: BorderRadius.circular(20.0),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BetterText(
+                        text: '${getWeekDay()}, ${getMonth()} ${getDay()}'.toUpperCase(),
+                        size: 12.0,
+                        weight: 600,
+                        colour: palette.primary,
+                      ),
+                      const SizedBox(height: 6.0),
+                      BetterText(
+                        text: currentAccount.t('hello_name', replacements: [firstName]),
+                        size: wide ? 32.0 : 24.0,
+                        weight: 700,
+                        colour: palette.textPrimary,
+                      ),
+                      const SizedBox(height: 6.0),
+                      BetterText(
+                        text: "${upcoming.length} ${currentAccount.t('upcoming_appointments')} • ${currentAccount.t('updated_at', replacements: [getTime()])}",
+                        size: 13.0,
+                        colour: palette.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12.0),
+                Image.asset(
+                  'assets/images/stethoscope.png',
+                  height: wide ? 150.0 : 100.0,
+                  excludeFromSemantics: true,
+                ),
+              ],
+            ),
+          );
+
+          final checkInSection = Container(
+            margin: const EdgeInsets.symmetric(vertical: 6.0),
+            padding: const EdgeInsets.all(20.0),
+            decoration: BoxDecoration(
+              color: palette.background,
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(color: palette.smoke, width: 1.0),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BetterText(
-                  text: '${getWeekDay()}, ${getMonth()} ${getDay()}',
-                  size: 22.0,
-                  weight: 700,
-                  colour: palette.textPrimary,
-                ),
-                BetterText(
-                  text: "${upcoming.length} ${currentAccount.t('upcoming_appointments')} • ${currentAccount.t('updated_at', replacements: [getTime()])}",
-                  size: 12.0,
-                  colour: palette.textSecondary,
-                ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -385,7 +457,7 @@ class _HomePageState extends State<HomePage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    BetterText(text: currentAccount.t('announcements'), size: 22.0, weight: 600, colour: palette.textPrimary),
+                    BetterText(text: currentAccount.t('announcements'), size: 18.0, weight: 700, colour: palette.textPrimary),
                     if (notifications.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -400,6 +472,8 @@ class _HomePageState extends State<HomePage> {
                         Container(
                           width: double.infinity,
                           margin: const EdgeInsets.symmetric(vertical: 4.0),
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12.0)),
                           child: Stack(
                             children: [
                               Container(
@@ -441,12 +515,18 @@ class _HomePageState extends State<HomePage> {
             ),
           );
 
-          final upcomingSection = Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6.0),
+          final upcomingSection = Container(
+            margin: const EdgeInsets.symmetric(vertical: 6.0),
+            padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 8.0),
+            decoration: BoxDecoration(
+              color: palette.background,
+              borderRadius: BorderRadius.circular(16.0),
+              border: Border.all(color: palette.smoke, width: 1.0),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BetterText(text: currentAccount.t('upcoming'), size: 22.0, weight: 600, colour: palette.textPrimary),
+                BetterText(text: currentAccount.t('upcoming'), size: 18.0, weight: 700, colour: palette.textPrimary),
                 if (snapshot.connectionState == ConnectionState.waiting && appointments.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16.0),
@@ -488,10 +568,10 @@ class _HomePageState extends State<HomePage> {
                           final activeWaitlist = waitlistEntries.isNotEmpty ? waitlistEntries.first : null;
 
                           return Container(
-                            padding: const EdgeInsets.all(12.0),
+                            padding: const EdgeInsets.all(16.0),
                             decoration: BoxDecoration(
-                              border: Border.all(color: palette.smoke, width: 1.5),
-                              borderRadius: const BorderRadius.all(Radius.circular(10.0)),
+                              border: Border.all(color: palette.smoke, width: 1.0),
+                              borderRadius: const BorderRadius.all(Radius.circular(16.0)),
                               color: palette.secondary,
                             ),
                             child: Column(
@@ -528,7 +608,7 @@ class _HomePageState extends State<HomePage> {
                                   style: TextButton.styleFrom(
                                     shape: RoundedRectangleBorder(
                                       side: BorderSide(color: palette.smoke, width: 1.5),
-                                      borderRadius: const BorderRadius.all(Radius.circular(6.0)),
+                                      borderRadius: const BorderRadius.all(Radius.circular(12.0)),
                                     ),
                                     backgroundColor: palette.background,
                                   ),
@@ -569,7 +649,7 @@ class _HomePageState extends State<HomePage> {
                                     ),
                                     backgroundColor: palette.background,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: const BorderRadius.all(Radius.circular(6.0)),
+                                      borderRadius: const BorderRadius.all(Radius.circular(12.0)),
                                     ),
                                   ),
                                   icon: Icon(
@@ -596,11 +676,11 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: 16.0),
               Container(
-                padding: const EdgeInsets.all(14.0),
+                padding: const EdgeInsets.all(16.0),
                 decoration: BoxDecoration(
-                  color: palette.secondary,
-                  borderRadius: BorderRadius.circular(12.0),
-                  border: Border.all(color: palette.primary, width: 1.8),
+                  color: palette.background,
+                  borderRadius: BorderRadius.circular(16.0),
+                  border: Border.all(color: palette.smoke, width: 1.0),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -640,7 +720,7 @@ class _HomePageState extends State<HomePage> {
                       style: FilledButton.styleFrom(
                         backgroundColor: palette.primary,
                         padding: const EdgeInsets.symmetric(vertical: 14.0, horizontal: 16.0),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.0)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                       ),
                       icon: const Icon(Icons.add_location_alt_outlined, color: Colors.white),
                       label: BetterText(
@@ -656,7 +736,7 @@ class _HomePageState extends State<HomePage> {
             ],
           );
 
-          final bool landscape = isLandscapeLayout(context);
+          final bool landscape = wide;
 
           return GestureDetector(
             onHorizontalDragEnd: (details) => navigateBySwipe(context, 'home', details),
@@ -664,29 +744,36 @@ class _HomePageState extends State<HomePage> {
               child: ResponsivePageContainer(
                 maxWidth: 1080,
                 child: landscape
-                    ? ResponsiveTwoColumn(
-                        leftFlex: 5,
-                        rightFlex: 6,
-                        left: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            checkInSection,
-                            const SizedBox(height: 14.0),
-                            openingAndClinicSection,
-                          ],
-                        ),
-                        right: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            announcementsSection,
-                            const SizedBox(height: 12.0),
-                            upcomingSection,
-                          ],
-                        ),
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          heroBanner,
+                          ResponsiveTwoColumn(
+                            leftFlex: 6,
+                            rightFlex: 5,
+                            left: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                checkInSection,
+                                const SizedBox(height: 8.0),
+                                upcomingSection,
+                              ],
+                            ),
+                            right: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                openingAndClinicSection,
+                                const SizedBox(height: 12.0),
+                                announcementsSection,
+                              ],
+                            ),
+                          ),
+                        ],
                       )
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          heroBanner,
                           checkInSection,
                           announcementsSection,
                           upcomingSection,

@@ -258,8 +258,8 @@ class _ProfilesPageState extends State<ProfilesPage> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16.0),
                       decoration: BoxDecoration(
-                        border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
-                        borderRadius: const BorderRadius.all(Radius.circular(10.0)),
+                        border: Border.all(color: currentAccount.palette.smoke, width: 1.0),
+                        borderRadius: const BorderRadius.all(Radius.circular(16.0)),
                         color: currentAccount.palette.secondary,
                       ),
                       child: Wrap(
@@ -291,7 +291,7 @@ class _ProfilesPageState extends State<ProfilesPage> {
                               backgroundColor: currentAccount.palette.primary,
                               padding: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12.0),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10.0),
+                                borderRadius: BorderRadius.circular(12.0),
                               ),
                             ),
                             icon: const Icon(Icons.add, color: Colors.white),
@@ -556,7 +556,7 @@ class _ManageProfilePageState extends State<ManageProfilePage> {
                       margin: const EdgeInsets.only(bottom: 8.0),
                       decoration: BoxDecoration(
                         border: Border.all(color: palette.smoke),
-                        borderRadius: BorderRadius.circular(10.0),
+                        borderRadius: BorderRadius.circular(12.0),
                       ),
                       child: ListTile(
                         title: BetterText(

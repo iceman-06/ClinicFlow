@@ -41,16 +41,52 @@ class ClinicFlowApp extends StatelessWidget {
         final bool dyslexia = currentAccount.dyslexiaFriendly;
 
         final rawTheme = ThemeData(
+          fontFamily: 'Poppins',
           scaffoldBackgroundColor: palette.background,
           colorScheme: ColorScheme.fromSeed(
             seedColor: palette.primary,
             brightness: palette.isDark ? Brightness.dark : Brightness.light,
           ),
+          // Visual-only styling: rounded 12px buttons, flat cards and
+          // dialogs, and no tint on the app bar when scrolling.
+          appBarTheme: const AppBarTheme(
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
+            ),
+          ),
+          cardTheme: CardThemeData(
+            elevation: 0,
+            color: palette.background,
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16.0),
+              side: BorderSide(color: palette.smoke),
+            ),
+          ),
+          dialogTheme: DialogThemeData(
+            surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
+          ),
         );
 
         final normalizedTextTheme = Typography.material2021()
             .englishLike
-            .merge(rawTheme.textTheme);
+            .merge(rawTheme.textTheme)
+            .apply(fontFamily: 'Poppins');
 
         final baseTheme = rawTheme.copyWith(
           textTheme: normalizedTextTheme,
@@ -485,190 +521,191 @@ class _AuthPageState extends State<AuthPage> {
     final bool landscape = isLandscapeLayout(context);
     final bool isDefaultButtonEnabled = !_isLogin || _isStaffAdminSignIn;
 
-    final brandAndToggles = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: landscape ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+    // ---- Visual layout only: every button below calls the same code as before. ----
+    InputDecoration lineField(String label, {Widget? suffix}) => InputDecoration(
+          labelText: label,
+          labelStyle: themedTextStyle(colour: palette.textSecondary, size: 14.0),
+          floatingLabelStyle: themedTextStyle(colour: palette.primary, size: 13.0, weight: 600),
+          suffixIcon: suffix,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 2.0),
+          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.smoke, width: 1.5)),
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.primary, width: 2.0)),
+          border: UnderlineInputBorder(borderSide: BorderSide(color: palette.smoke, width: 1.5)),
+        );
+
+    final toggles = Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      alignment: WrapAlignment.end,
       children: [
-        Text(
-          'ClinicFlow',
-          style: themedTextStyle(
-            size: 36,
-            weight: 700,
-            colour: palette.primary,
+        TextButton.icon(
+          onPressed: () {
+            setState(() => currentAccount.toggleLanguage());
+            notifyAppSettingsChanged();
+          },
+          icon: Icon(Icons.language, size: 18, color: palette.textSecondary),
+          label: BetterText(
+            text: currentAccount.language == AppLanguage.english ? 'English' : 'Français',
+            size: 13.0,
+            colour: palette.textSecondary,
           ),
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: landscape ? WrapAlignment.start : WrapAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(() => currentAccount.toggleLanguage());
-                notifyAppSettingsChanged();
-              },
-              icon: Icon(Icons.language, color: palette.primary),
-              label: BetterText(
-                text: currentAccount.language == AppLanguage.english ? 'English' : 'Français',
-                size: 13.0,
-                colour: palette.textPrimary,
-              ),
-            ),
-            OutlinedButton.icon(
-              onPressed: () {
-                setState(() => currentAccount.toggleDyslexiaFriendly());
-                notifyAppSettingsChanged();
-              },
-              style: OutlinedButton.styleFrom(
-                backgroundColor: currentAccount.dyslexiaFriendly ? palette.secondary : Colors.transparent,
-                side: BorderSide(
-                  color: currentAccount.dyslexiaFriendly ? palette.primary : palette.smoke,
-                  width: currentAccount.dyslexiaFriendly ? 1.5 : 1.0,
-                ),
-              ),
-              icon: Icon(
-                Icons.accessibility_new,
-                color: currentAccount.dyslexiaFriendly ? palette.primary : palette.textSecondary,
-              ),
-              label: BetterText(
-                text: currentAccount.t('dyslexia_friendly_short'),
-                size: 13.0,
-                weight: currentAccount.dyslexiaFriendly ? 600 : 400,
-                colour: currentAccount.dyslexiaFriendly ? palette.primary : palette.textPrimary,
-              ),
-            ),
-          ],
+        TextButton.icon(
+          onPressed: () {
+            setState(() => currentAccount.toggleDyslexiaFriendly());
+            notifyAppSettingsChanged();
+          },
+          style: TextButton.styleFrom(
+            backgroundColor: currentAccount.dyslexiaFriendly ? palette.secondary : Colors.transparent,
+          ),
+          icon: Icon(
+            Icons.accessibility_new,
+            size: 18,
+            color: currentAccount.dyslexiaFriendly ? palette.primary : palette.textSecondary,
+          ),
+          label: BetterText(
+            text: currentAccount.t('dyslexia_friendly_short'),
+            size: 13.0,
+            weight: currentAccount.dyslexiaFriendly ? 600 : 400,
+            colour: currentAccount.dyslexiaFriendly ? palette.primary : palette.textSecondary,
+          ),
         ),
       ],
     );
 
+    Widget roleButton(String label, bool selected, VoidCallback onTap) => Expanded(
+          child: TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              backgroundColor: selected ? palette.primary : Colors.transparent,
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(vertical: 12.0),
+            ),
+            child: BetterText(
+              text: label,
+              size: 13.0,
+              colour: selected ? Colors.white : palette.textPrimary,
+              weight: 600,
+            ),
+          ),
+        );
+
     final formColumn = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        BetterText(
+          text: _isLogin ? currentAccount.t('login') : currentAccount.t('signup'),
+          size: 30.0,
+          weight: 700,
+          colour: palette.textPrimary,
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(4.0),
+          decoration: BoxDecoration(
+            color: palette.secondary,
+            borderRadius: BorderRadius.circular(999.0),
+          ),
+          child: Row(
+            children: [
+              roleButton(currentAccount.t('patient_sign_in'), !_isStaffAdminSignIn,
+                  () => setState(() => _isStaffAdminSignIn = false)),
+              roleButton(currentAccount.t('staff_admin_sign_in'), _isStaffAdminSignIn,
+                  () => setState(() => _isStaffAdminSignIn = true)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        OutlinedButton.icon(
+          onPressed: _isLoading ? null : _onGoogleButtonPressed,
+          style: OutlinedButton.styleFrom(
+            side: BorderSide(color: palette.smoke),
+            padding: const EdgeInsets.symmetric(vertical: 14.0),
+          ),
+          icon: Text(
+            'G',
+            style: themedTextStyle(colour: const Color(0xFF4285F4), size: 17.0, weight: 700),
+          ),
+          label: BetterText(
+            text: currentAccount.t('login_with_google'),
+            colour: palette.textPrimary,
+            weight: 500,
+          ),
+        ),
+        const SizedBox(height: 14),
         Row(
           children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => setState(() => _isStaffAdminSignIn = false),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: !_isStaffAdminSignIn ? palette.primary : palette.background,
-                  side: BorderSide(color: palette.primary),
-                ),
-                child: BetterText(
-                  text: currentAccount.t('patient_sign_in'),
-                  colour: !_isStaffAdminSignIn ? Colors.white : palette.textPrimary,
-                  weight: 600,
-                ),
-              ),
+            Expanded(child: Divider(color: palette.smoke)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12.0),
+              child: BetterText(text: currentAccount.t('or_with_email'), size: 12.0, colour: palette.textSecondary),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () => setState(() => _isStaffAdminSignIn = true),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: _isStaffAdminSignIn ? palette.primary : palette.background,
-                  side: BorderSide(color: palette.primary),
-                ),
-                child: BetterText(
-                  text: currentAccount.t('staff_admin_sign_in'),
-                  colour: _isStaffAdminSignIn ? Colors.white : palette.textPrimary,
-                  weight: 600,
-                ),
-              ),
-            ),
+            Expanded(child: Divider(color: palette.smoke)),
           ],
         ),
-        const SizedBox(height: 16),
         if (!_isLogin) ...[
           TextField(
             controller: _nameController,
             style: themedTextStyle(colour: palette.textPrimary),
-            decoration: themedInputDecoration(
-              labelText: currentAccount.t('name'),
-            ),
+            decoration: lineField(currentAccount.t('name')),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
         ],
         TextField(
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
           style: themedTextStyle(colour: palette.textPrimary),
-          decoration: themedInputDecoration(
-            labelText: currentAccount.t('email'),
-          ),
+          decoration: lineField(currentAccount.t('email')),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 6),
         TextField(
           controller: _passwordController,
           obscureText: true,
           style: themedTextStyle(colour: palette.textPrimary),
-          decoration: themedInputDecoration(
-            labelText: currentAccount.t('password'),
+          decoration: lineField(currentAccount.t('password')),
+        ),
+        const SizedBox(height: 26),
+        FilledButton(
+          onPressed: _isLoading ? null : _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.primary,
+            padding: const EdgeInsets.symmetric(vertical: 18.0),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : BetterText(
+                  text: _isLogin ? currentAccount.t('login') : currentAccount.t('signup'),
+                  colour: Colors.white,
+                  weight: 600,
+                  size: 15.0,
+                ),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: (_isLoading || !isDefaultButtonEnabled)
+              ? null
+              : () {
+                  if (!_isLogin) {
+                    _autofillSignUpFields();
+                  } else {
+                    _loginAsDefaultAdmin();
+                  }
+                },
+          child: BetterText(
+            text: currentAccount.t('default_account'),
+            colour: isDefaultButtonEnabled ? palette.primary : palette.textSecondary,
+            weight: 600,
+            size: 13.0,
           ),
         ),
-        const SizedBox(height: 24),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: _isLoading ? null : _submit,
-            style: FilledButton.styleFrom(backgroundColor: palette.primary),
-            child: _isLoading
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                  )
-                : BetterText(
-                    text: _isLogin ? currentAccount.t('login') : currentAccount.t('signup'),
-                    colour: Colors.white,
-                    weight: 600,
-                  ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton(
-            onPressed: (_isLoading || !isDefaultButtonEnabled)
-                ? null
-                : () {
-                    if (!_isLogin) {
-                      _autofillSignUpFields();
-                    } else {
-                      _loginAsDefaultAdmin();
-                    }
-                  },
-            style: OutlinedButton.styleFrom(
-              backgroundColor: isDefaultButtonEnabled ? Colors.transparent : palette.smoke.withAlpha(80),
-              side: BorderSide(
-                color: isDefaultButtonEnabled ? palette.textSecondary : palette.smoke,
-              ),
-            ),
-            child: BetterText(
-              text: currentAccount.t('default_account'),
-              colour: isDefaultButtonEnabled ? palette.textPrimary : palette.textSecondary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: _isLoading ? null : _onGoogleButtonPressed,
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(color: palette.textSecondary),
-            ),
-            icon: Icon(Icons.login, color: palette.textPrimary),
-            label: BetterText(
-              text: currentAccount.t('login_with_google'),
-              colour: palette.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton(
+        TextButton(
           onPressed: _isLoading
               ? null
               : () {
@@ -676,56 +713,182 @@ class _AuthPageState extends State<AuthPage> {
                     _isLogin = !_isLogin;
                   });
                 },
-          style: OutlinedButton.styleFrom(
-            side: BorderSide(color: palette.primary, width: 1.5),
-            backgroundColor: palette.secondary.withAlpha(50),
-          ),
           child: BetterText(
             text: _isLogin ? currentAccount.t('signup_prompt') : currentAccount.t('login_prompt'),
             colour: palette.primary,
             weight: 700,
+            size: 13.5,
+            align: TextAlign.center,
           ),
         ),
       ],
     );
 
-    return Scaffold(
-      backgroundColor: palette.background,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: landscape ? 860 : 460),
-              child: landscape
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+    final Color panelTop = palette.secondary;
+    final Color panelBottom = Color.lerp(palette.secondary, palette.primary, 0.28) ?? palette.secondary;
+
+    final logo = Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(color: palette.background, shape: BoxShape.circle),
+      child: Icon(Icons.calendar_month, color: palette.primary, size: 26),
+    );
+
+    final illustrationPanel = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [panelTop, panelBottom],
+        ),
+      ),
+      padding: const EdgeInsets.fromLTRB(40, 40, 40, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              logo,
+              const SizedBox(width: 12),
+              Text('ClinicFlow', style: themedTextStyle(size: 22, weight: 700, colour: palette.primary)),
+            ],
+          ),
+          const SizedBox(height: 24),
+          BetterText(
+            text: currentAccount.t('login_tagline'),
+            size: 26.0,
+            weight: 600,
+            colour: palette.textPrimary,
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Center(
+              child: Image.asset(
+                'assets/images/stethoscope.png',
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (landscape) {
+      return Scaffold(
+        backgroundColor: palette.isDark ? palette.background : const Color(0xFFEEF3F2),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24.0),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: palette.background,
+                    borderRadius: BorderRadius.circular(32.0),
+                    boxShadow: [
+                      BoxShadow(
+                        color: palette.primary.withAlpha(40),
+                        blurRadius: 60,
+                        offset: const Offset(0, 24),
+                      ),
+                    ],
+                  ),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(flex: 4, child: brandAndToggles),
-                        const SizedBox(width: 32),
+                        Expanded(flex: 5, child: ConstrainedBox(constraints: const BoxConstraints(minHeight: 640), child: illustrationPanel)),
                         Expanded(
-                          flex: 6,
-                          child: Container(
-                            padding: const EdgeInsets.all(20.0),
-                            decoration: BoxDecoration(
-                              color: palette.background,
-                              borderRadius: BorderRadius.circular(14.0),
-                              border: Border.all(color: palette.smoke, width: 1.5),
+                          flex: 5,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(56, 24, 56, 32),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                toggles,
+                                const SizedBox(height: 8),
+                                formColumn,
+                              ],
                             ),
-                            child: formColumn,
                           ),
                         ),
                       ],
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Phone: soft header with the stethoscope, then the form.
+    return Scaffold(
+      backgroundColor: palette.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(24, 20, 16, 20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [panelTop, panelBottom],
+                  ),
+                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28.0)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          logo,
+                          const SizedBox(height: 12),
+                          Text('ClinicFlow', style: themedTextStyle(size: 26, weight: 700, colour: palette.primary)),
+                          const SizedBox(height: 4),
+                          BetterText(
+                            text: currentAccount.t('login_tagline'),
+                            size: 13.0,
+                            colour: palette.textPrimary,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Image.asset(
+                      'assets/images/stethoscope.png',
+                      height: 130,
+                      excludeFromSemantics: true,
+                    ),
+                  ],
+                ),
+              ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        brandAndToggles,
-                        const SizedBox(height: 20),
+                        toggles,
+                        const SizedBox(height: 4),
                         formColumn,
                       ],
                     ),
-            ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

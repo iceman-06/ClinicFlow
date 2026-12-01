@@ -203,7 +203,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
             bottom: 72,
             child: Material(
               elevation: 3,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12.0),
               color: palette.background,
               child: ListTile(
                 onTap: () => _openDetails(_selectedPreviewClinic!),
@@ -346,7 +346,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                       prefixIcon: Icon(Icons.search, color: palette.textSecondary),
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12.0),
                         borderSide: BorderSide(color: palette.smoke),
                       ),
                     ),
@@ -359,7 +359,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                     minimumSize: const Size(44, 44),
                     padding: EdgeInsets.zero,
                     side: BorderSide(color: palette.smoke),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
                   child: Icon(Icons.location_on_outlined, color: palette.textPrimary),
                 ),
@@ -370,7 +370,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                     minimumSize: const Size(44, 44),
                     padding: EdgeInsets.zero,
                     side: BorderSide(color: palette.smoke),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
                   child: Icon(Icons.tune, color: palette.textPrimary),
                 ),
@@ -663,7 +663,7 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                     hintText: currentAccount.t('general_area_hint'),
                     hintStyle: themedTextStyle(colour: palette.textSecondary),
                     prefixIcon: Icon(Icons.search, color: palette.textSecondary),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -756,7 +756,7 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: palette.secondary,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12.0),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -941,7 +941,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: palette.secondary,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
                 child: BetterText(
                   text: currentAccount.t('searching_within', replacements: [widget.searchArea.radiusKm.toStringAsFixed(0), widget.searchArea.label]),

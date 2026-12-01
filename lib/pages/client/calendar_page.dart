@@ -314,7 +314,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
                         color: selected ? palette.primary : palette.background,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12.0),
                         border: Border.all(
                           color: selected ? palette.primary : palette.smoke,
                         ),
@@ -461,7 +461,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                   color: isSelected ? palette.primary : palette.smoke,
                   width: 1.2,
                 ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
                 text: slot,
@@ -479,7 +479,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
             decoration: BoxDecoration(
               color: palette.secondary,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12.0),
             ),
             child: BetterText(
               text: 'Selected: $_selectedSlot–${_formatEndTime(_selectedSlot!, _durationMinutes)}',
@@ -496,7 +496,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
               style: FilledButton.styleFrom(
                 backgroundColor: palette.primary,
                 padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
                 text: 'Continue · $_selectedSlot',
@@ -755,7 +755,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         padding: const EdgeInsets.all(12.0),
                         decoration: BoxDecoration(
                           border: Border.all(color: currentAccount.palette.primary, width: 1.2),
-                          borderRadius: BorderRadius.circular(10.0),
+                          borderRadius: BorderRadius.circular(12.0),
                           color: currentAccount.palette.secondary,
                         ),
                         child: Row(
@@ -842,7 +842,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                   side: BorderSide(color: currentAccount.palette.primary, width: 1.5),
                                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10.0),
+                                    borderRadius: BorderRadius.circular(12.0),
                                   ),
                                 ),
                                 icon: Icon(Icons.hourglass_top, color: currentAccount.palette.primary),
