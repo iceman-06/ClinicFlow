@@ -10,11 +10,18 @@ import 'package:clinicflow/services/firestore_service.dart';
 import 'package:clinicflow/widgets/common_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/semantics.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Accessibility: on the web, expose the app to screen readers (and keyboard/assistive tools)
+  // right away, instead of requiring users to find Flutter's hidden "Enable accessibility" button.
+  if (kIsWeb) {
+    SemanticsBinding.instance.ensureSemantics();
+  }
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

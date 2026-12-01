@@ -283,12 +283,12 @@ class _AddClinicPageState extends State<AddClinicPage> {
             children: [
               const SizedBox(height: 2),
               BetterText(
-                text: '${clinic.specialty} · $distKm km away',
+                text: '${clinic.specialty} · ${currentAccount.t('km_away', replacements: [distKm])}',
                 size: 12.0,
                 colour: palette.textSecondary,
               ),
               BetterText(
-                text: '★ ${clinic.rating} (${clinic.reviewCount} reviews)',
+                text: '★ ${clinic.rating} (${currentAccount.t('n_reviews', replacements: ['${clinic.reviewCount}'])})',
                 size: 12.0,
                 colour: palette.textSecondary,
               ),
@@ -320,7 +320,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: BetterText(
-          text: 'Add a clinic',
+          text: currentAccount.t('add_a_clinic'),
           size: 20.0,
           weight: 600,
           colour: palette.textPrimary,
@@ -342,7 +342,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                     controller: _searchController,
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(
-                      hintText: 'Search clinics',
+                      hintText: currentAccount.t('search_clinics'),
                       prefixIcon: Icon(Icons.search, color: palette.textSecondary),
                       contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
@@ -403,7 +403,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                           foregroundColor: palette.textPrimary,
                         ),
                         icon: const Icon(Icons.format_list_bulleted, size: 18),
-                        label: const Text('Show list'),
+                        label: Text(currentAccount.t('show_list')),
                       ),
                     ),
                   ),
@@ -428,7 +428,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   BetterText(
-                                    text: '${clinics.length} clinics nearby',
+                                    text: currentAccount.t('n_clinics_nearby', replacements: ['${clinics.length}']),
                                     size: 16.0,
                                     weight: 600,
                                     colour: palette.textPrimary,
@@ -443,7 +443,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                               OutlinedButton.icon(
                                 onPressed: () => setState(() => _viewMode = ClinicViewMode.mapAndList),
                                 icon: const Icon(Icons.map_outlined, size: 16),
-                                label: const Text('Map & list'),
+                                label: Text(currentAccount.t('map_and_list')),
                               ),
                             ],
                           ),
@@ -464,7 +464,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                           foregroundColor: palette.textPrimary,
                         ),
                         icon: const Icon(Icons.map_outlined, size: 18),
-                        label: const Text('Show map'),
+                        label: Text(currentAccount.t('show_map')),
                       ),
                     ),
                   ),
@@ -489,7 +489,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                             foregroundColor: palette.textPrimary,
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           ),
-                          child: const Text('Map only', style: TextStyle(fontSize: 12)),
+                          child: Text(currentAccount.t('map_only'), style: const TextStyle(fontSize: 12)),
                         ),
                       ),
                     ],
@@ -506,7 +506,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 BetterText(
-                                  text: '${clinics.length} clinics nearby',
+                                  text: currentAccount.t('n_clinics_nearby', replacements: ['${clinics.length}']),
                                   size: 16.0,
                                   weight: 600,
                                   colour: palette.textPrimary,
@@ -521,7 +521,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                             OutlinedButton.icon(
                               onPressed: () => setState(() => _viewMode = ClinicViewMode.fullList),
                               icon: const Icon(Icons.unfold_more, size: 16),
-                              label: const Text('Full list'),
+                              label: Text(currentAccount.t('full_list')),
                             ),
                           ],
                         ),
@@ -530,7 +530,7 @@ class _AddClinicPageState extends State<AddClinicPage> {
                         child: clinics.isEmpty
                             ? Center(
                                 child: BetterText(
-                                  text: 'No clinics match this area or filter.',
+                                  text: currentAccount.t('no_clinics_match'),
                                   size: 14.0,
                                   colour: palette.textSecondary,
                                 ),
@@ -628,7 +628,7 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: BetterText(
-          text: 'Search area',
+          text: currentAccount.t('search_area'),
           size: 20.0,
           weight: 600,
           colour: palette.textPrimary,
@@ -643,14 +643,14 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 BetterText(
-                  text: 'Choose a search area, not your exact location.',
+                  text: currentAccount.t('choose_search_area'),
                   size: 15.0,
                   weight: 600,
                   colour: palette.textPrimary,
                 ),
                 const SizedBox(height: 4),
                 BetterText(
-                  text: 'Tap the map or pick a general area to place your search pin.',
+                  text: currentAccount.t('tap_map_pick_area'),
                   size: 13.0,
                   colour: palette.textSecondary,
                 ),
@@ -658,9 +658,9 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                 TextField(
                   controller: _areaController,
                   style: themedTextStyle(colour: palette.textPrimary),
-                  onChanged: (val) => _draftArea = _draftArea.copyWith(label: val.trim().isEmpty ? 'Selected area' : val.trim()),
+                  onChanged: (val) => _draftArea = _draftArea.copyWith(label: val.trim().isEmpty ? currentAccount.t('selected_area') : val.trim()),
                   decoration: InputDecoration(
-                    hintText: 'General area or neighbourhood',
+                    hintText: currentAccount.t('general_area_hint'),
                     hintStyle: themedTextStyle(colour: palette.textSecondary),
                     prefixIcon: Icon(Icons.search, color: palette.textSecondary),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -683,7 +683,7 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    BetterText(text: 'Search radius', size: 15.0, weight: 600, colour: palette.textPrimary),
+                    BetterText(text: currentAccount.t('search_radius'), size: 15.0, weight: 600, colour: palette.textPrimary),
                     BetterText(
                       text: '${_draftArea.radiusKm.toStringAsFixed(0)} km',
                       size: 15.0,
@@ -762,13 +762,13 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       BetterText(
-                        text: 'Your exact location stays private.',
+                        text: currentAccount.t('location_private'),
                         size: 13.0,
                         weight: 600,
                         colour: palette.primary,
                       ),
                       BetterText(
-                        text: 'Search area is temporary and only used for finding clinics.',
+                        text: currentAccount.t('search_area_temporary'),
                         size: 12.0,
                         colour: palette.textSecondary,
                       ),
@@ -782,7 +782,7 @@ class _SearchAreaPageState extends State<SearchAreaPage> {
                     onPressed: () => Navigator.pop(context, _draftArea),
                     style: FilledButton.styleFrom(backgroundColor: palette.primary),
                     child: BetterText(
-                      text: 'Use this area · ${_draftArea.radiusKm.toStringAsFixed(0)} km',
+                      text: '${currentAccount.t('use_this_area')} · ${_draftArea.radiusKm.toStringAsFixed(0)} km',
                       size: 15.0,
                       weight: 600,
                       colour: Colors.white,
@@ -854,7 +854,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: BetterText(
-          text: 'Filter clinics',
+          text: currentAccount.t('filter_clinics'),
           size: 20.0,
           weight: 600,
           colour: palette.textPrimary,
@@ -866,7 +866,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              BetterText(text: 'Clinic type', size: 15.0, weight: 600, colour: palette.textPrimary),
+              BetterText(text: currentAccount.t('clinic_type'), size: 15.0, weight: 600, colour: palette.textPrimary),
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -885,7 +885,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                 ],
               ),
               const SizedBox(height: 20),
-              BetterText(text: 'Minimum rating', size: 15.0, weight: 600, colour: palette.textPrimary),
+              BetterText(text: currentAccount.t('minimum_rating'), size: 15.0, weight: 600, colour: palette.textPrimary),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -909,7 +909,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                 ],
               ),
               const SizedBox(height: 20),
-              BetterText(text: 'Sort results', size: 15.0, weight: 600, colour: palette.textPrimary),
+              BetterText(text: currentAccount.t('sort_results'), size: 15.0, weight: 600, colour: palette.textPrimary),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -920,7 +920,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                         backgroundColor: !_sortByRating ? palette.primary : palette.background,
                         foregroundColor: !_sortByRating ? Colors.white : palette.textPrimary,
                       ),
-                      child: const Text('Nearest first'),
+                      child: Text(currentAccount.t('nearest_first')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -931,7 +931,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                         backgroundColor: _sortByRating ? palette.primary : palette.background,
                         foregroundColor: _sortByRating ? Colors.white : palette.textPrimary,
                       ),
-                      child: const Text('Highest rated'),
+                      child: Text(currentAccount.t('highest_rated')),
                     ),
                   ),
                 ],
@@ -944,7 +944,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: BetterText(
-                  text: 'Searching within ${widget.searchArea.radiusKm.toStringAsFixed(0)} km of ${widget.searchArea.label}',
+                  text: currentAccount.t('searching_within', replacements: [widget.searchArea.radiusKm.toStringAsFixed(0), widget.searchArea.label]),
                   size: 13.0,
                   colour: palette.textPrimary,
                 ),
@@ -960,7 +960,7 @@ class _FilterClinicsPageState extends State<FilterClinicsPage> {
                   }),
                   style: FilledButton.styleFrom(backgroundColor: palette.primary),
                   child: BetterText(
-                    text: 'Apply filters',
+                    text: currentAccount.t('apply_filters'),
                     size: 15.0,
                     weight: 600,
                     colour: Colors.white,
@@ -1008,7 +1008,7 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Added ${widget.clinic.name} to ${profile.name}'),
+        content: Text(currentAccount.t('added_clinic_to', replacements: [widget.clinic.name, profile.name])),
       ),
     );
     Navigator.of(context)
@@ -1032,7 +1032,7 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: BetterText(
-          text: 'Clinic details',
+          text: currentAccount.t('clinic_details_title'),
           size: 20.0,
           weight: 600,
           colour: palette.textPrimary,
@@ -1078,13 +1078,13 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
                 ),
                 const SizedBox(height: 4),
                 BetterText(
-                  text: '${widget.clinic.specialty} · $distKm km away',
+                  text: '${widget.clinic.specialty} · ${currentAccount.t('km_away', replacements: [distKm])}',
                   size: 13.0,
                   colour: palette.textSecondary,
                 ),
                 const SizedBox(height: 6),
                 BetterText(
-                  text: '★ ${widget.clinic.rating} (${widget.clinic.reviewCount} reviews)',
+                  text: '★ ${widget.clinic.rating} (${currentAccount.t('n_reviews', replacements: ['${widget.clinic.reviewCount}'])})',
                   size: 13.0,
                   colour: palette.textSecondary,
                 ),
@@ -1095,13 +1095,13 @@ class _ClinicDetailsPageState extends State<ClinicDetailsPage> {
                   colour: palette.primary,
                 ),
                 const SizedBox(height: 16),
-                BetterText(text: 'Listed doctor', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: currentAccount.t('listed_doctor'), size: 12.0, colour: palette.textSecondary),
                 BetterText(text: widget.clinic.doctorName, size: 14.0, weight: 500, colour: palette.textPrimary),
                 const SizedBox(height: 12),
-                BetterText(text: 'Address', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: currentAccount.t('address'), size: 12.0, colour: palette.textSecondary),
                 BetterText(text: widget.clinic.address, size: 14.0, weight: 500, colour: palette.textPrimary),
                 const SizedBox(height: 12),
-                BetterText(text: 'Contact', size: 12.0, colour: palette.textSecondary),
+                BetterText(text: currentAccount.t('contact'), size: 12.0, colour: palette.textSecondary),
                 BetterText(text: widget.clinic.phone, size: 14.0, colour: palette.textPrimary),
                 BetterText(text: widget.clinic.email, size: 14.0, colour: palette.textPrimary),
                 const SizedBox(height: 24),

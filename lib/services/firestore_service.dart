@@ -822,6 +822,15 @@ class FirestoreService {
       'staffEmails': FieldValue.arrayUnion(_demoStaffEmails),
     }, SetOptions(merge: true));
 
+    // Old-style hours ("Open · Closes 18:00") -> show opening and closing time.
+    final clinicDoc = await clinicsRef.doc(clinicId).get();
+    final hours = (clinicDoc.data()?['hoursStatus'] as String?) ?? '';
+    if (hours.startsWith('Open · Closes ')) {
+      await clinicsRef.doc(clinicId).set({
+        'hoursStatus': 'Mon–Fri · 08:00–${hours.substring('Open · Closes '.length)}',
+      }, SetOptions(merge: true));
+    }
+
     return written;
   }
 

@@ -65,7 +65,8 @@ class AppPalettes {
     secondary: Color.fromARGB(255, 230, 242, 238),
     background: Colors.white,
     textPrimary: Colors.black,
-    textSecondary: Color.fromARGB(255, 120, 120, 120),
+    // Darker grey: meets WCAG AA contrast (about 5.7:1 on white) for small text.
+    textSecondary: Color.fromARGB(255, 95, 99, 104),
     smoke: Color.fromARGB(255, 224, 224, 224),
     eggWhite: Color.fromARGB(255, 224, 224, 224),
     thinGreen: Color.fromARGB(255, 230, 242, 238),
@@ -99,7 +100,8 @@ class AppPalettes {
     secondary: Color.fromARGB(255, 245, 230, 225),
     background: Color.fromARGB(255, 253, 250, 248),
     textPrimary: Color.fromARGB(255, 40, 30, 25),
-    textSecondary: Color.fromARGB(255, 130, 110, 100),
+    // Darker for WCAG AA contrast on the cream background.
+    textSecondary: Color.fromARGB(255, 105, 85, 75),
     smoke: Color.fromARGB(255, 230, 215, 205),
     eggWhite: Color.fromARGB(255, 230, 215, 205),
     thinGreen: Color.fromARGB(255, 245, 230, 225),

@@ -90,12 +90,14 @@ InputDecoration themedInputDecoration({
         ? const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0)
         : null,
     enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12.0),
       borderSide: BorderSide(color: palette.smoke, width: dyslexia ? 1.5 : 1.0),
     ),
     focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12.0),
       borderSide: BorderSide(color: palette.primary, width: dyslexia ? 2.0 : 1.5),
     ),
-    border: const OutlineInputBorder(),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.0)),
   );
 }
 
