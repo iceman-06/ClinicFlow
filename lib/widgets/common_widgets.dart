@@ -102,6 +102,61 @@ InputDecoration themedInputDecoration({
   );
 }
 
+/// Shared card look: white, thin grey outline, 16px corners.
+BoxDecoration cfCardDecoration({Color? colour}) => BoxDecoration(
+      color: colour ?? currentAccount.palette.background,
+      borderRadius: BorderRadius.circular(16.0),
+      border: Border.all(color: currentAccount.palette.smoke, width: 1.0),
+    );
+
+/// Soft banner with the floating stethoscope, used at the top of pages.
+class CfHeroBanner extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final String? subtitle;
+
+  const CfHeroBanner({super.key, required this.eyebrow, required this.title, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = currentAccount.palette;
+    final bool wide = isLandscapeLayout(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 6.0, bottom: 14.0),
+      padding: EdgeInsets.fromLTRB(wide ? 32.0 : 20.0, wide ? 24.0 : 18.0, wide ? 24.0 : 12.0, wide ? 24.0 : 18.0),
+      decoration: BoxDecoration(
+        color: palette.secondary,
+        borderRadius: BorderRadius.circular(20.0),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                BetterText(text: eyebrow.toUpperCase(), size: 12.0, weight: 600, colour: palette.primary),
+                const SizedBox(height: 6.0),
+                BetterText(text: title, size: wide ? 30.0 : 23.0, weight: 700, colour: palette.textPrimary),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 6.0),
+                  BetterText(text: subtitle!, size: 13.0, colour: palette.textSecondary),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12.0),
+          Image.asset(
+            'assets/images/stethoscope.png',
+            height: wide ? 130.0 : 92.0,
+            excludeFromSemantics: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ResponsivePageContainer extends StatelessWidget {
   final Widget child;
   final double maxWidth;
@@ -198,10 +253,10 @@ class ResponsiveNavigationScaffold extends StatelessWidget {
         backgroundColor: palette.background,
         elevation: 0,
         toolbarHeight: landscape ? 50 : kToolbarHeight,
-        centerTitle: true,
+        centerTitle: !landscape,
         leadingWidth: 56,
         leading: const HelpMenuButton(),
-        title: BetterText(text: title, size: landscape ? 21.0 : 24.0, colour: palette.textPrimary),
+        title: BetterText(text: title, size: landscape ? 22.0 : 22.0, weight: 700, colour: palette.textPrimary),
         actions: [
           if (appBarActions != null) ...appBarActions!,
           const Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton()),
@@ -269,6 +324,88 @@ class NavigationSideRail extends StatelessWidget {
         ('statistics', Icons.bar_chart_outlined, currentAccount.t('statistics')),
       ('settings', Icons.settings, currentAccount.t('settings')),
     ];
+
+    final bool roomy = MediaQuery.of(context).size.width >= 1000;
+
+    if (roomy) {
+      return Container(
+        width: 224,
+        color: palette.background,
+        child: SafeArea(
+          right: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(14.0, 8.0, 14.0, 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6.0, 4.0, 6.0, 22.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: palette.primary,
+                          borderRadius: BorderRadius.circular(10.0),
+                        ),
+                        child: const Icon(Icons.calendar_month, color: Colors.white, size: 20),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: BetterText(text: 'ClinicFlow', size: 18.0, weight: 700, colour: palette.textPrimary),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final item in items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3.0),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12.0),
+                      onTap: currentPage == item.$1 ? null : () => _goTo(context, item.$1),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11.0, horizontal: 10.0),
+                        decoration: BoxDecoration(
+                          color: currentPage == item.$1 ? palette.secondary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 4,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: currentPage == item.$1 ? palette.primary : Colors.transparent,
+                                borderRadius: BorderRadius.circular(2.0),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Icon(
+                              item.$2,
+                              size: 22,
+                              color: currentPage == item.$1 ? palette.primary : palette.textSecondary,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: BetterText(
+                                text: item.$3,
+                                size: 14.0,
+                                weight: currentPage == item.$1 ? 600 : 400,
+                                colour: currentPage == item.$1 ? palette.primary : palette.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       width: 92,

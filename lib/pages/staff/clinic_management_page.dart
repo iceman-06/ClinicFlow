@@ -297,7 +297,7 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                   padding: const EdgeInsets.all(14.0),
                   decoration: BoxDecoration(
                     color: palette.secondary,
-                    borderRadius: BorderRadius.circular(10.0),
+                    borderRadius: BorderRadius.circular(12.0),
                   ),
                   child: BetterText(
                     text: currentAccount.t('no_staff_added'),
@@ -312,7 +312,7 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
                     decoration: BoxDecoration(
                       border: Border.all(color: palette.smoke),
-                      borderRadius: BorderRadius.circular(10.0),
+                      borderRadius: BorderRadius.circular(12.0),
                     ),
                     child: Row(
                       children: [
@@ -409,7 +409,7 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                           padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 10.0),
                           decoration: BoxDecoration(
                             color: palette.secondary,
-                            borderRadius: BorderRadius.circular(10.0),
+                            borderRadius: BorderRadius.circular(12.0),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -550,8 +550,8 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                       child: AbsorbPointer(
                         absorbing: !hasClinicLinked,
                         child: ResponsiveTwoColumn(
-                          left: detailsSection,
-                          right: staffAndOpeningsSection,
+                          left: Container(padding: const EdgeInsets.all(20.0), decoration: cfCardDecoration(), child: detailsSection),
+                          right: Container(padding: const EdgeInsets.all(20.0), decoration: cfCardDecoration(), child: staffAndOpeningsSection),
                           gap: 28.0,
                         ),
                       ),

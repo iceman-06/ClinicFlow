@@ -62,9 +62,13 @@ class _CalendarCellState extends State<CalendarCell> {
       ),
       child: Container(
         alignment: Alignment.center,
-        color: widget.isSelected
-            ? currentAccount.palette.primary
-            : currentAccount.palette.background,
+        margin: const EdgeInsets.all(2.0),
+        decoration: BoxDecoration(
+          color: widget.isSelected
+              ? currentAccount.palette.primary
+              : currentAccount.palette.background,
+          borderRadius: BorderRadius.circular(12.0),
+        ),
         child: BetterText(
           text: "${widget.dayNumber}\n${widget.hasAppointment ? '●' : (widget.isPast ? ' ' : '○')}",
           colour: textColor,
@@ -345,7 +349,7 @@ class _StaffChooseTimeSectionState extends State<StaffChooseTimeSection> {
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
                           color: selected ? palette.primary : palette.background,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12.0),
                           border: Border.all(
                             color: selected ? palette.primary : palette.smoke,
                           ),
@@ -539,7 +543,7 @@ class _StaffChooseTimeSectionState extends State<StaffChooseTimeSection> {
                   color: isSelected ? palette.primary : palette.smoke,
                   width: 1.2,
                 ),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
                 text: formatTimeString(slot),
@@ -557,7 +561,7 @@ class _StaffChooseTimeSectionState extends State<StaffChooseTimeSection> {
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
             decoration: BoxDecoration(
               color: palette.secondary,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12.0),
             ),
             child: BetterText(
               text: '${currentAccount.t('selected')}: ${formatTimeString(_selectedSlot!)}–${formatTimeString(_formatEndTime(_selectedSlot!, _durationMinutes))}',
@@ -574,7 +578,7 @@ class _StaffChooseTimeSectionState extends State<StaffChooseTimeSection> {
               style: FilledButton.styleFrom(
                 backgroundColor: palette.primary,
                 padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
                 text: '${currentAccount.t('book_this_time')} · ${formatTimeString(_selectedSlot!)}',
@@ -672,7 +676,10 @@ class _CalendarPageState extends State<CalendarPage> {
                   final patientProfiles = streamedProfiles.where((p) => p.accountId != currentAccount.id).toList();
                   final allProfiles = patientProfiles.isNotEmpty ? patientProfiles : streamedProfiles;
 
-                  final calendarPanel = Column(
+                  final calendarPanel = Container(
+                padding: const EdgeInsets.all(18.0),
+                decoration: cfCardDecoration(),
+                child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
@@ -740,7 +747,8 @@ class _CalendarPageState extends State<CalendarPage> {
                         ],
                       ),
                     ],
-                  );
+                  ),
+              );
 
                   final dayDetailsPanel = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -758,7 +766,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             padding: const EdgeInsets.all(12.0),
                             decoration: BoxDecoration(
                               border: Border.all(color: currentAccount.palette.primary, width: 1.2),
-                              borderRadius: BorderRadius.circular(10.0),
+                              borderRadius: BorderRadius.circular(12.0),
                               color: currentAccount.palette.secondary,
                             ),
                             child: Row(
@@ -842,7 +850,7 @@ class _CalendarPageState extends State<CalendarPage> {
                                 padding: const EdgeInsets.all(14.0),
                                 decoration: BoxDecoration(
                                   color: currentAccount.palette.secondary,
-                                  borderRadius: BorderRadius.circular(10.0),
+                                  borderRadius: BorderRadius.circular(12.0),
                                   border: Border.all(color: currentAccount.palette.primary, width: 1.5),
                                 ),
                                 child: BetterText(

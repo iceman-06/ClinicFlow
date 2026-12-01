@@ -20,15 +20,34 @@ class StaffProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12.0),
+    final String initials = profile.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 7.0),
+      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0),
+      decoration: cfCardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              BetterText(text: profile.name, weight: 600, size: 16.0, colour: currentAccount.palette.textPrimary),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: currentAccount.palette.secondary, shape: BoxShape.circle),
+                child: BetterText(text: initials, weight: 700, size: 14.0, colour: currentAccount.palette.primary),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: BetterText(text: profile.name, weight: 600, size: 16.0, colour: currentAccount.palette.textPrimary),
+              ),
               BetterText(
                 text: profile.clientId,
                 size: 13.0,
@@ -86,9 +105,9 @@ class StaffProfileCard extends StatelessWidget {
                     onPressed: onBookForClient,
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8.0),
-                      side: BorderSide(color: currentAccount.palette.smoke, width: 1.5),
+                      side: BorderSide(color: currentAccount.palette.smoke, width: 1.0),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8.0),
+                        borderRadius: BorderRadius.circular(12.0),
                       ),
                     ),
                     icon: Icon(Icons.add, size: 16.0, color: currentAccount.palette.textPrimary),
@@ -103,8 +122,6 @@ class StaffProfileCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12.0),
-          Divider(thickness: 1.0, color: currentAccount.palette.smoke),
         ],
       ),
     );

@@ -286,8 +286,8 @@ class _SettingsPageState extends State<SettingsPage> {
           child: ResponsivePageContainer(
             maxWidth: 980,
             child: ResponsiveTwoColumn(
-              left: leftColumn,
-              right: rightColumn,
+              left: Container(padding: const EdgeInsets.all(20.0), decoration: cfCardDecoration(), child: leftColumn),
+              right: Container(padding: const EdgeInsets.all(20.0), decoration: cfCardDecoration(), child: rightColumn),
               gap: 28.0,
             ),
           ),

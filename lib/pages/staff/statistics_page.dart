@@ -303,7 +303,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                 maxWidth: 1080,
                                 child: ResponsiveTwoColumn(
                                   left: kpiGrid,
-                                  right: breakdowns,
+                                  right: Container(padding: const EdgeInsets.all(20.0), decoration: cfCardDecoration(), child: breakdowns),
                                   gap: 28.0,
                                 ),
                               ),

@@ -23,14 +23,46 @@ class FamilyMemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12.0),
+    final String initials = profile.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 7.0),
+      padding: const EdgeInsets.fromLTRB(18.0, 16.0, 18.0, 16.0),
+      decoration: BoxDecoration(
+        color: currentAccount.palette.background,
+        borderRadius: BorderRadius.circular(16.0),
+        border: Border.all(
+          color: isActive ? currentAccount.palette.primary : currentAccount.palette.smoke,
+          width: isActive ? 1.5 : 1.0,
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isActive ? currentAccount.palette.primary : currentAccount.palette.secondary,
+                  shape: BoxShape.circle,
+                ),
+                child: BetterText(
+                  text: initials,
+                  weight: 700,
+                  size: 14.0,
+                  colour: isActive ? Colors.white : currentAccount.palette.primary,
+                ),
+              ),
+              const SizedBox(width: 12.0),
               Expanded(
                 child: Wrap(
                   spacing: 8.0,
@@ -135,8 +167,6 @@ class FamilyMemberCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12.0),
-          Divider(thickness: 1.0, color: currentAccount.palette.smoke),
         ],
       ),
     );

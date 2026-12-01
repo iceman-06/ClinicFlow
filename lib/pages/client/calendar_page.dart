@@ -64,7 +64,11 @@ class _CalendarCellState extends State<CalendarCell> {
       ),
       child: Container(
         alignment: Alignment.center,
-        color: widget.isSelected ? currentAccount.palette.primary : currentAccount.palette.background,
+        margin: const EdgeInsets.all(2.0),
+        decoration: BoxDecoration(
+          color: widget.isSelected ? currentAccount.palette.primary : currentAccount.palette.background,
+          borderRadius: BorderRadius.circular(10.0),
+        ),
         child: BetterText(
           text: "${widget.dayNumber}\n${widget.hasAppointment ? '●' : '○'}",
           colour: textColor,
@@ -604,7 +608,10 @@ class _CalendarPageState extends State<CalendarPage> {
                   a.dateTime.month == selectedDateTime.month &&
                   a.dateTime.day == selectedDateTime.day).toList();
 
-              final calendarPanel = Column(
+              final calendarPanel = Container(
+                padding: const EdgeInsets.all(18.0),
+                decoration: cfCardDecoration(),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -672,6 +679,7 @@ class _CalendarPageState extends State<CalendarPage> {
                     ],
                   ),
                 ],
+              ),
               );
 
               final dayDetailsPanel = Column(

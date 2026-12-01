@@ -426,28 +426,18 @@ class HomePage extends StatelessWidget {
               .where((a) => a.status == 'In progress' || a.status == 'No-show' || a.status == 'Done')
               .toList();
 
+          final heroBanner = CfHeroBanner(
+            eyebrow: '${getWeekDay(dateTime: now)}, ${getMonth(dateTime: now)} ${getDay(dateTime: now)}',
+            title: currentAccount.t('hello_name', replacements: [currentAccount.name.trim().split(' ').first]),
+            subtitle: "${(allAppointments.length == 1 ? currentAccount.t('bookings_count_one') : currentAccount.t('bookings_count', replacements: ['${allAppointments.length}']))} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
+          );
+
           final statusSection = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BetterText(
-                text: '${getWeekDay(dateTime: now)}, ${getMonth(dateTime: now)} ${getDay(dateTime: now)}',
-                size: 22.0,
-                weight: 700,
-                colour: currentAccount.palette.textPrimary,
-              ),
-              const SizedBox(height: 2.0),
-              BetterText(
-                text: "${(allAppointments.length == 1 ? currentAccount.t('bookings_count_one') : currentAccount.t('bookings_count', replacements: ['${allAppointments.length}']))} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
-                size: 12.0,
-                colour: currentAccount.palette.textSecondary,
-              ),
-              const SizedBox(height: 16.0),
               Container(
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  border: Border.all(color: currentAccount.palette.smoke, width: 1.5),
-                  borderRadius: BorderRadius.circular(10.0),
-                ),
+                padding: const EdgeInsets.all(20.0),
+                decoration: cfCardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -556,7 +546,10 @@ class HomePage extends StatelessWidget {
             ],
           );
 
-          final listsSection = Column(
+          final listsSection = Container(
+            padding: const EdgeInsets.fromLTRB(20.0, 18.0, 20.0, 0.0),
+            decoration: cfCardDecoration(),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -620,8 +613,9 @@ class HomePage extends StatelessWidget {
                       ? const Color.fromARGB(255, 192, 57, 43)
                       : currentAccount.palette.primary,
                 ),
-              const SizedBox(height: 24.0),
+              const SizedBox(height: 12.0),
             ],
+          ),
           );
 
           return GestureDetector(
@@ -638,8 +632,8 @@ class HomePage extends StatelessWidget {
                         padding: const EdgeInsets.all(14.0),
                         decoration: BoxDecoration(
                           color: currentAccount.palette.secondary,
-                          borderRadius: BorderRadius.circular(10.0),
-                          border: Border.all(color: currentAccount.palette.primary, width: 1.5),
+                          borderRadius: BorderRadius.circular(16.0),
+                          border: Border.all(color: currentAccount.palette.primary, width: 1.0),
                         ),
                         child: BetterText(
                           text: '${currentAccount.t('no_clinic_assigned')} ${currentAccount.t('join_clinic_prompt')}',
@@ -648,6 +642,7 @@ class HomePage extends StatelessWidget {
                           colour: currentAccount.palette.textPrimary,
                         ),
                       ),
+                    heroBanner,
                     Opacity(
                       opacity: hasClinicLinked ? 1.0 : 0.4,
                       child: AbsorbPointer(
