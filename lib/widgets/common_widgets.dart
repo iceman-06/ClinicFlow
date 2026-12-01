@@ -208,6 +208,9 @@ class ResponsiveNavigationScaffold extends StatelessWidget {
       ),
       body: landscape
           ? Row(
+              // Stretch so the side menu and page content start at the top
+              // instead of floating in the middle of the screen.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 NavigationSideRail(currentPage: currentPage),
                 VerticalDivider(width: 1, thickness: 1, color: palette.smoke),

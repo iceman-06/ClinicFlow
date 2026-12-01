@@ -437,7 +437,7 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 2.0),
               BetterText(
-                text: "${currentAccount.t('bookings_count', replacements: ['${allAppointments.length}'])} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
+                text: "${(allAppointments.length == 1 ? currentAccount.t('bookings_count_one') : currentAccount.t('bookings_count', replacements: ['${allAppointments.length}']))} · ${currentAccount.t('updated_at', replacements: [getTime()])}",
                 size: 12.0,
                 colour: currentAccount.palette.textSecondary,
               ),
@@ -569,7 +569,7 @@ class HomePage extends StatelessWidget {
                     colour: currentAccount.palette.textPrimary,
                   ),
                   BetterText(
-                    text: currentAccount.t('bookings_count', replacements: ['${upNext.length}']),
+                    text: (upNext.length == 1 ? currentAccount.t('bookings_count_one') : currentAccount.t('bookings_count', replacements: ['${upNext.length}'])),
                     size: 12.0,
                     colour: currentAccount.palette.textSecondary,
                   ),

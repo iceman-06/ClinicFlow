@@ -717,6 +717,15 @@ class FirestoreService {
   static String _demoId(DateTime day, int n) =>
       'demo_${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}_$n';
 
+  static String _demoBookingSummary(Appointment appt) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final dt = appt.dateTime;
+    final end = appt.endDateTime;
+    String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    return '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · ${hm(dt)}–${hm(end)}';
+  }
+
   /// Fills the clinic with a realistic day of activity so the staff screens are not empty:
   /// today's appointments in every status, a few bookings later this week,
   /// open slots, a waitlist entry and two staff members.
@@ -781,13 +790,9 @@ class FirestoreService {
         'duration': row[3] as int,
       });
       if (dt.isAfter(now)) {
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-        final end = appt.endDateTime;
-        String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
         try {
           await profilesRef(patient.accountId).doc(patient.id).set({
-            'upcomingBooking': '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · ${hm(dt)}–${hm(end)}',
+            'upcomingBooking': _demoBookingSummary(appt),
             'bookingSubInfo': '${appt.description} · ${appt.status}',
           }, SetOptions(merge: true));
         } catch (_) {
@@ -834,14 +839,32 @@ class FirestoreService {
     return written;
   }
 
-  /// Removes everything created by [seedDemoDay] for today.
+  /// Removes everything created by [seedDemoDay], whatever day it was loaded.
+  /// Real appointments are never touched: only documents whose id starts with "demo_".
   static Future<void> clearDemoDay(String clinicId) async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    for (var i = 1; i <= 10; i++) {
-      final id = _demoId(today, i);
-      await appointmentsRef.doc(id).delete();
-      await bookedSlotsRef.doc(id).delete();
+    final demoAppts = await appointmentsRef
+        .where('id', isGreaterThanOrEqualTo: 'demo_')
+        .where('id', isLessThan: 'demo`')
+        .get();
+    for (final doc in demoAppts.docs) {
+      final appt = Appointment.fromMap(doc.data(), docId: doc.id);
+      // Reset the patient's booking summary only if it still shows this demo appointment.
+      if (appt.accountId.isNotEmpty && appt.profileId.isNotEmpty) {
+        try {
+          final profileRef = profilesRef(appt.accountId).doc(appt.profileId);
+          final profile = await profileRef.get();
+          if (profile.data()?['upcomingBooking'] == _demoBookingSummary(appt)) {
+            await profileRef.set({
+              'upcomingBooking': 'No upcoming booking',
+              'bookingSubInfo': '',
+            }, SetOptions(merge: true));
+          }
+        } catch (_) {
+          // Optional clean-up; ignore if rules block it.
+        }
+      }
+      await appointmentsRef.doc(doc.id).delete();
+      await bookedSlotsRef.doc(doc.id).delete();
     }
     for (final h in const [11, 16]) {
       await openingsRef.doc('demo_opening_$h').delete();
