@@ -66,7 +66,7 @@ class _CalendarCellState extends State<CalendarCell> {
             ? currentAccount.palette.primary
             : currentAccount.palette.background,
         child: BetterText(
-          text: "${widget.dayNumber}\n${widget.hasAppointment ? '●' : '○'}",
+          text: "${widget.dayNumber}\n${widget.hasAppointment ? '●' : (widget.isPast ? ' ' : '○')}",
           colour: textColor,
           align: TextAlign.center,
         ),
@@ -665,9 +665,12 @@ class _CalendarPageState extends State<CalendarPage> {
               return StreamBuilder<List<UserProfile>>(
                 stream: FirestoreService.streamAllProfilesForStaff(),
                 builder: (context, profileSnapshot) {
-                  final allProfiles = (profileSnapshot.data != null && profileSnapshot.data!.isNotEmpty)
+                  final streamedProfiles = (profileSnapshot.data != null && profileSnapshot.data!.isNotEmpty)
                       ? profileSnapshot.data!
                       : currentAccount.profiles;
+                  // Staff should book for patients, not for their own staff/admin profile.
+                  final patientProfiles = streamedProfiles.where((p) => p.accountId != currentAccount.id).toList();
+                  final allProfiles = patientProfiles.isNotEmpty ? patientProfiles : streamedProfiles;
 
                   final calendarPanel = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

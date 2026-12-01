@@ -405,6 +405,11 @@ class HomePage extends StatelessWidget {
                   ? <Appointment>[]
                   : rawAppointments
                       .where((a) => a.clinicId == currentAccount.clinicId || a.clinicId.isEmpty)
+                      // Home is "today at a glance": only count today's appointments.
+                      .where((a) =>
+                          a.dateTime.year == now.year &&
+                          a.dateTime.month == now.month &&
+                          a.dateTime.day == now.day)
                       .toList();
           final doneCount = allAppointments.where((a) => a.status == 'Done').length;
           final inProgressCount = allAppointments.where((a) => a.status == 'In progress').length;
@@ -600,6 +605,14 @@ class HomePage extends StatelessWidget {
                 colour: currentAccount.palette.textPrimary,
               ),
               Divider(thickness: 1.0, color: currentAccount.palette.smoke, height: 16.0),
+              if (onSchedule.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12.0),
+                  child: BetterText(
+                    text: currentAccount.t('nothing_on_schedule'),
+                    colour: currentAccount.palette.textSecondary,
+                  ),
+                ),
               for (final appt in onSchedule)
                 StaffBookingCard(
                   appointment: appt,

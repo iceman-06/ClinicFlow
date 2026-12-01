@@ -404,9 +404,9 @@ class HelpMenuButton extends StatelessWidget {
       color: currentAccount.palette.background,
       tooltip: currentAccount.t('help'),
       icon: Icon(
-        Icons.arrow_drop_down,
+        Icons.help_outline,
         color: currentAccount.palette.textPrimary,
-        size: 30,
+        size: 24,
       ),
       onSelected: (value) async {
         final item = menuItems.firstWhere(

@@ -1,5 +1,6 @@
 import 'package:clinicflow/models/account.dart';
 import 'package:clinicflow/models/clinic.dart';
+import 'package:clinicflow/models/translation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -704,5 +705,143 @@ class FirestoreService {
       }
       return result;
     });
+  }
+
+  // --- Demo data (for presentations / Design Day) ---
+
+  static const List<String> _demoStaffEmails = [
+    'reception@clinicflow.app',
+    'nurse.martin@clinicflow.app',
+  ];
+
+  static String _demoId(DateTime day, int n) =>
+      'demo_${day.year}${day.month.toString().padLeft(2, '0')}${day.day.toString().padLeft(2, '0')}_$n';
+
+  /// Fills the clinic with a realistic day of activity so the staff screens are not empty:
+  /// today's appointments in every status, a few bookings later this week,
+  /// open slots, a waitlist entry and two staff members.
+  /// Safe to run more than once: it overwrites the same demo records instead of duplicating them.
+  /// Returns the number of appointments written.
+  static Future<int> seedDemoDay(String clinicId) async {
+    if (clinicId.isEmpty) return 0;
+
+    final snap = await _db.collectionGroup('profiles').get();
+    final patients = snap.docs
+        .map((d) => UserProfile.fromMap(d.data(), docId: d.id, parentAccountId: d.reference.parent.parent?.id ?? ''))
+        .where((p) =>
+            p.accountId.isNotEmpty &&
+            p.accountId != currentAccount.id &&
+            p.name.trim().isNotEmpty &&
+            p.name.trim().toLowerCase() != 'first last')
+        .toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
+    if (patients.isEmpty) return 0;
+
+    String type(String key) => AppLocalizations.get(AppLanguage.english, key, null);
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // (day offset, hour, minute, minutes, type key, reason, status)
+    final plan = <List<Object>>[
+      [0, 8, 30, 30, 'routine_checkup', 'Annual physical', 'Done'],
+      [0, 9, 15, 15, 'prescription_renewal', 'Blood pressure medication', 'Done'],
+      [0, 10, 0, 30, 'vaccination', 'Flu shot', 'No-show'],
+      [0, 10, 45, 45, 'initial_consultation', 'Recurring headaches', 'In progress'],
+      [0, 11, 30, 30, 'follow_up', 'Review lab results', 'Checked in'],
+      [0, 13, 30, 30, 'lab_review', 'Cholesterol panel', 'Confirmed'],
+      [0, 15, 0, 15, 'follow_up', 'Medication check', 'Upcoming'],
+      [1, 9, 30, 30, 'mental_health', 'Stress and sleep', 'Confirmed'],
+      [2, 14, 0, 45, 'specialist_consultation', 'Knee pain referral', 'Upcoming'],
+      [3, 11, 0, 30, 'routine_checkup', 'Child wellness visit', 'Upcoming'],
+    ];
+
+    var written = 0;
+    for (var i = 0; i < plan.length; i++) {
+      final row = plan[i];
+      final day = today.add(Duration(days: row[0] as int));
+      final dt = DateTime(day.year, day.month, day.day, row[1] as int, row[2] as int);
+      final patient = patients[i % patients.length];
+      final appt = Appointment(
+        id: _demoId(today, i + 1),
+        accountId: patient.accountId,
+        profileId: patient.id,
+        clinicId: clinicId,
+        clientName: patient.name,
+        dateTime: dt,
+        duration: Duration(minutes: row[3] as int),
+        description: type(row[4] as String),
+        reason: row[5] as String,
+        status: row[6] as String,
+      );
+      await appointmentsRef.doc(appt.id).set(appt.toMap());
+      await bookedSlotsRef.doc(appt.id).set({
+        'appointmentId': appt.id,
+        'clinicId': clinicId,
+        'dateTime': dt.toIso8601String(),
+        'duration': row[3] as int,
+      });
+      if (dt.isAfter(now)) {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        final end = appt.endDateTime;
+        String hm(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+        try {
+          await profilesRef(patient.accountId).doc(patient.id).set({
+            'upcomingBooking': '${weekdays[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · ${hm(dt)}–${hm(end)}',
+            'bookingSubInfo': '${appt.description} · ${appt.status}',
+          }, SetOptions(merge: true));
+        } catch (_) {
+          // Profile summary is optional; ignore if rules block it.
+        }
+      }
+      written++;
+    }
+
+    // Open slots tomorrow, so patients can grab them.
+    final tomorrow = today.add(const Duration(days: 1));
+    for (final hm in const [[11, 0], [16, 0]]) {
+      final dt = DateTime(tomorrow.year, tomorrow.month, tomorrow.day, hm[0], hm[1]);
+      await addOpening(ClinicOpening(id: 'demo_opening_${hm[0]}', clinicId: clinicId, dateTime: dt, durationMinutes: 30));
+    }
+
+    // One patient waiting for an earlier slot (shows the waitlist in action when an appointment is cancelled).
+    final waiting = patients[patients.length > 1 ? 1 : 0];
+    final entry = WaitlistEntry(
+      id: 'demo_waitlist_1',
+      accountId: waiting.accountId,
+      profileId: waiting.id,
+      clinicId: clinicId,
+      clientName: waiting.name,
+      preferredDateTime: DateTime(today.year, today.month, today.day, 15, 0),
+      appointmentType: type('follow_up'),
+    );
+    await waitlistRef.doc(entry.id).set(entry.toMap());
+
+    // Staff members.
+    await clinicsRef.doc(clinicId).set({
+      'staffEmails': FieldValue.arrayUnion(_demoStaffEmails),
+    }, SetOptions(merge: true));
+
+    return written;
+  }
+
+  /// Removes everything created by [seedDemoDay] for today.
+  static Future<void> clearDemoDay(String clinicId) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    for (var i = 1; i <= 10; i++) {
+      final id = _demoId(today, i);
+      await appointmentsRef.doc(id).delete();
+      await bookedSlotsRef.doc(id).delete();
+    }
+    for (final h in const [11, 16]) {
+      await openingsRef.doc('demo_opening_$h').delete();
+    }
+    await waitlistRef.doc('demo_waitlist_1').delete();
+    if (clinicId.isNotEmpty) {
+      await clinicsRef.doc(clinicId).set({
+        'staffEmails': FieldValue.arrayRemove(_demoStaffEmails),
+      }, SetOptions(merge: true));
+    }
   }
 }

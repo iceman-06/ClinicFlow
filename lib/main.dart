@@ -406,7 +406,7 @@ class _AuthPageState extends State<AuthPage> {
                           specialty: specCtrl.text.trim(),
                           rating: 4.8,
                           reviewCount: 1,
-                          hoursStatus: 'Open · Closes 18:00',
+                          hoursStatus: 'Mon–Fri · 08:00–18:00',
                           doctorName: docCtrl.text.trim(),
                           address: addrCtrl.text.trim(),
                           phone: phoneCtrl.text.trim(),

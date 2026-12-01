@@ -24,6 +24,7 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
   String? _loadedClinicId;
   String? _selectedJoinClinicId;
   DateTime _newOpeningDate = DateTime.now().add(const Duration(days: 1));
+  bool _demoBusy = false;
   String _newOpeningTime = '10:00';
 
   @override
@@ -111,6 +112,44 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
     );
   }
 
+  Future<void> _loadDemoDay(Clinic clinic) async {
+    if (_demoBusy) return;
+    setState(() => _demoBusy = true);
+    try {
+      final count = await FirestoreService.seedDemoDay(clinic.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(count == 0
+              ? currentAccount.t('demo_day_no_patients')
+              : currentAccount.t('demo_day_loaded', replacements: ['$count'])),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    } finally {
+      if (mounted) setState(() => _demoBusy = false);
+    }
+  }
+
+  Future<void> _clearDemoDay(Clinic clinic) async {
+    if (_demoBusy) return;
+    setState(() => _demoBusy = true);
+    try {
+      await FirestoreService.clearDemoDay(clinic.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(currentAccount.t('demo_day_cleared'))),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    } finally {
+      if (mounted) setState(() => _demoBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = currentAccount.palette;
@@ -193,7 +232,7 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                       controller: _hoursController,
                       enabled: isAdmin,
                       style: themedTextStyle(colour: palette.textPrimary),
-                      decoration: themedInputDecoration(labelText: 'Hours'),
+                      decoration: themedInputDecoration(labelText: 'Hours', hintText: 'e.g. Mon–Fri · 08:00–18:00'),
                     ),
                   ),
                 ],
@@ -392,6 +431,42 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
                   );
                 },
               ),
+              if (isAdmin && hasClinicLinked) ...[
+                const SizedBox(height: 24.0),
+                SettingsSectionHeader(title: currentAccount.t('demo_data')),
+                const SizedBox(height: 6.0),
+                BetterText(
+                  text: currentAccount.t('demo_data_desc'),
+                  size: 12.0,
+                  colour: palette.textSecondary,
+                ),
+                const SizedBox(height: 10.0),
+                Wrap(
+                  spacing: 10.0,
+                  runSpacing: 8.0,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _demoBusy ? null : () => _loadDemoDay(clinic),
+                      style: FilledButton.styleFrom(backgroundColor: palette.primary),
+                      icon: const Icon(Icons.auto_awesome, size: 16, color: Colors.white),
+                      label: BetterText(
+                        text: currentAccount.t('load_demo_day'),
+                        colour: Colors.white,
+                        size: 13.0,
+                        weight: 600,
+                      ),
+                    ),
+                    OutlinedButton(
+                      onPressed: _demoBusy ? null : () => _clearDemoDay(clinic),
+                      child: BetterText(
+                        text: currentAccount.t('clear_demo_day'),
+                        colour: palette.textPrimary,
+                        size: 13.0,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           );
 

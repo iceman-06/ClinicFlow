@@ -210,7 +210,10 @@ class _ProfilesPageState extends State<ProfilesPage> {
       body: StreamBuilder<List<UserProfile>>(
         stream: FirestoreService.streamAllProfilesForStaff(),
         builder: (context, snapshot) {
-          final profiles = snapshot.data ?? currentAccount.profiles;
+          // Hide the logged-in staff member's own profile from the client list.
+          final profiles = (snapshot.data ?? currentAccount.profiles)
+              .where((p) => p.accountId != currentAccount.id)
+              .toList();
           final bool landscape = isLandscapeLayout(context);
 
           Widget buildCard(UserProfile profile) => StaffProfileCard(
