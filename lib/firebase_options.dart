@@ -48,29 +48,48 @@ class DefaultFirebaseOptions {
     }
   }
 
+  // Note: changed from `const` to `final` so `_d(...)` can decode at runtime.
   static final FirebaseOptions web = FirebaseOptions(
-    apiKey: _d(''),
-    appId: _d(''),
-    messagingSenderId: _d(''),
-    projectId: _d(''),
-    authDomain: _d(''),
-    storageBucket: _d(''),
+    apiKey: _d('ClAAXQZWDykeDmxhGy5JdwpYA3odBWRWGVgwZjlOB18AZTAeBys/'),
+    appId: _d('eiNMBGUcfSxPD2cfeClASzBNcSofWGIWfiwcBWYeKCBPWDMeKC1DDjM='),
+    messagingSenderId: _d('fSFKD2MafipIDGYf'),
+    projectId: _d('KHUTUjxMLXUVS3hMKnAVSA=='),
+    authDomain: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLngKTHtMJHQ='),
+    storageBucket: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLmoOUydOLHxUXSVf'),
   );
 
   static final FirebaseOptions android = FirebaseOptions(
-    apiKey: _d(''),
-    appId: _d(''),
-    messagingSenderId: _d(''),
-    projectId: _d(''),
-    storageBucket: _d(''),
+    apiKey: _d('ClAAXQZWCWg2aDppJ3gDfg9cckYPWm1cLVQNXTp9E0gDZWZ8GlYR'),
+    appId: _d('eiNMBGUcfSxPD2cfeClAXTtLOXYTWG8YfipMCjcbeHwfDjAZKi4fDTYbcisc'),
+    messagingSenderId: _d('fSFKD2MafipIDGYf'),
+    projectId: _d('KHUTUjxMLXUVS3hMKnAVSA=='),
+    storageBucket: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLmoOUydOLHxUXSVf'),
+  );
+
+  static final FirebaseOptions ios = FirebaseOptions(
+    apiKey: _d('ClAAXQZWCkAiVyFVP2EOWgUWLl0DRhB/O3QAeyBMP1cCSx9hHktK'),
+    appId: _d('eiNMBGUcfSxPD2cfeClAVTpccXwZCmIYKSofDWcdeSEbWjEeKC1DDjM='),
+    messagingSenderId: _d('fSFKD2MafipIDGYf'),
+    projectId: _d('KHUTUjxMLXUVS3hMKnAVSA=='),
+    storageBucket: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLmoOUydOLHxUXSVf'),
+    iosBundleId: _d('KHZUXzRGJG1UXzlGJXAZWjlAPA=='),
+  );
+
+  static final FirebaseOptions macos = FirebaseOptions(
+    apiKey: _d('ClAAXQZWCkAiVyFVP2EOWgUWLl0DRhB/O3QAeyBMP1cCSx9hHktK'),
+    appId: _d('eiNMBGUcfSxPD2cfeClAVTpccXwZCmIYKSofDWcdeSEbWjEeKC1DDjM='),
+    messagingSenderId: _d('fSFKD2MafipIDGYf'),
+    projectId: _d('KHUTUjxMLXUVS3hMKnAVSA=='),
+    storageBucket: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLmoOUydOLHxUXSVf'),
+    iosBundleId: _d('KHZUXzRGJG1UXzlGJXAZWjlAPA=='),
   );
 
   static final FirebaseOptions windows = FirebaseOptions(
-    apiKey: _d(''),
-    appId: _d(''),
-    messagingSenderId: _d(''),
-    projectId: _d(''),
-    authDomain: _d(''),
-    storageBucket: _d(''),
+    apiKey: _d('ClAAXQZWDykeDmxhGy5JdwpYA3odBWRWGVgwZjlOB18AZTAeBys/'),
+    appId: _d('eiNMBGUcfSxPD2cfeClASzBNcSofWGIWfiwcBWYeKCBPWDMeKC1DDjM='),
+    messagingSenderId: _d('fSFKD2MafipIDGYf'),
+    projectId: _d('KHUTUjxMLXUVS3hMKnAVSA=='),
+    authDomain: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLngKTHtMJHQ='),
+    storageBucket: _d('KHUTUjxMLXUVS3hMKnAVSHtJImsfXjRcLmoOUydOLHxUXSVf'),
   );
 }
