@@ -1,7 +1,7 @@
 import 'package:clinicflow/models/account.dart';
 import 'package:clinicflow/models/clinic.dart';
-import 'package:clinicflow/pages/client/clinic_search_page.dart';
 import 'package:clinicflow/models/translation.dart';
+import 'package:clinicflow/pages/client/clinic_search_page.dart';
 import 'package:clinicflow/services/firestore_service.dart';
 import 'package:clinicflow/widgets/common_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -468,7 +468,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
-                text: slot,
+                text: formatTimeString(slot),
                 size: 15.0,
                 weight: 600,
                 colour: isSelected ? Colors.white : palette.textPrimary,
@@ -486,7 +486,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
               borderRadius: BorderRadius.circular(12.0),
             ),
             child: BetterText(
-              text: 'Selected: $_selectedSlot–${_formatEndTime(_selectedSlot!, _durationMinutes)}',
+              text: '${currentAccount.t('selected')}: ${formatTimeString(_selectedSlot!)}–${formatTimeString(_formatEndTime(_selectedSlot!, _durationMinutes))}',
               size: 14.0,
               weight: 600,
               colour: palette.primary,
@@ -503,7 +503,7 @@ class _ChooseTimeSectionState extends State<ChooseTimeSection> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.0)),
               ),
               child: BetterText(
-                text: 'Continue · $_selectedSlot',
+                text: 'Continue · ${formatTimeString(_selectedSlot!)}',
                 size: 15.0,
                 weight: 600,
                 colour: Colors.white,
@@ -567,7 +567,7 @@ class _CalendarPageState extends State<CalendarPage> {
       body: StreamBuilder<List<Clinic>>(
         stream: FirestoreService.streamClinics(),
         builder: (context, clinicSnap) {
-          final allClinics = clinicSnap.data ?? sampleClinics;
+          final allClinics = clinicSnap.data ?? const <Clinic>[];
           final connectedIds = currentAccount.activeProfile.clinicIds;
           final connectedClinics = allClinics.where((c) => connectedIds.contains(c.id)).toList();
           final bool hasClinicConnected = connectedClinics.isNotEmpty;

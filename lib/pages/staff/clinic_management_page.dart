@@ -1,6 +1,7 @@
 import 'package:clinicflow/models/account.dart';
 import 'package:clinicflow/models/clinic.dart';
 import 'package:clinicflow/services/firestore_service.dart';
+import 'package:clinicflow/services/geocoding_service.dart';
 import 'package:clinicflow/widgets/common_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,14 +54,23 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
   }
 
   Future<void> _saveClinicDetails(Clinic clinic) async {
+    final newAddr = _addressController.text.trim();
+    var newLoc = clinic.location;
+    if (newAddr.isNotEmpty && newAddr != clinic.address) {
+      final matches = await GeocodingService.searchAddress(newAddr);
+      if (matches.isNotEmpty) {
+        newLoc = matches.first.location;
+      }
+    }
     final updated = clinic.copyWith(
       name: _nameController.text.trim(),
       specialty: _specialtyController.text.trim(),
-      address: _addressController.text.trim(),
+      address: newAddr,
       phone: _phoneController.text.trim(),
       email: _emailController.text.trim(),
       doctorName: _doctorController.text.trim(),
       hoursStatus: _hoursController.text.trim(),
+      location: newLoc,
     );
     await FirestoreService.updateClinic(updated);
     if (!mounted) return;
@@ -161,12 +171,25 @@ class _ClinicManagementPageState extends State<ClinicManagementPage> {
       body: StreamBuilder<List<Clinic>>(
         stream: FirestoreService.streamClinics(),
         builder: (context, clinicSnap) {
-          final clinics = clinicSnap.data ?? sampleClinics;
+          final clinics = clinicSnap.data ?? const <Clinic>[];
+          if (clinicSnap.connectionState == ConnectionState.waiting && clinics.isEmpty) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (clinics.isEmpty) {
+            return Center(
+              child: BetterText(
+                text: currentAccount.t('no_data_yet'),
+                size: 15.0,
+                colour: palette.textSecondary,
+              ),
+            );
+          }
+
           final bool hasClinicLinked = currentAccount.clinicId.isNotEmpty;
           final String joinTargetId = (_selectedJoinClinicId != null &&
                   clinics.any((c) => c.id == _selectedJoinClinicId))
               ? _selectedJoinClinicId!
-              : (clinics.isNotEmpty ? clinics.first.id : '');
+              : clinics.first.id;
           final activeClinicId = hasClinicLinked ? currentAccount.clinicId : joinTargetId;
 
           final clinic = clinics.firstWhere(

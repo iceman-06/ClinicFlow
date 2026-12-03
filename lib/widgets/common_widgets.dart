@@ -5,9 +5,9 @@ import 'package:clinicflow/pages/client/home_page.dart' as client_home;
 import 'package:clinicflow/pages/client/profiles_page.dart' as client_profiles;
 import 'package:clinicflow/pages/client/settings_page.dart' as client_settings;
 import 'package:clinicflow/pages/staff/calendar_page.dart' as staff_calendar;
+import 'package:clinicflow/pages/staff/clinic_management_page.dart' as staff_clinic;
 import 'package:clinicflow/pages/staff/home_page.dart' as staff_home;
 import 'package:clinicflow/pages/staff/profiles_page.dart' as staff_profiles;
-import 'package:clinicflow/pages/staff/clinic_management_page.dart' as staff_clinic;
 import 'package:clinicflow/pages/staff/settings_page.dart' as staff_settings;
 import 'package:clinicflow/pages/staff/statistics_page.dart' as staff_stats;
 import 'package:firebase_auth/firebase_auth.dart';
@@ -52,6 +52,8 @@ class BetterText extends StatelessWidget {
   final int? weight;
   final Color? colour;
   final TextAlign? align;
+  final int? maxLines;
+  final TextOverflow? overflow;
 
   const BetterText({
     super.key,
@@ -60,6 +62,8 @@ class BetterText extends StatelessWidget {
     this.weight,
     this.colour,
     this.align,
+    this.maxLines,
+    this.overflow,
   });
 
   @override
@@ -72,6 +76,8 @@ class BetterText extends StatelessWidget {
         weight: weight,
       ),
       textAlign: align ?? TextAlign.start,
+      maxLines: maxLines,
+      overflow: overflow,
     );
   }
 }
@@ -203,6 +209,7 @@ class ResponsiveTwoColumn extends StatelessWidget {
     this.rightFlex = 1,
     this.gap = 24.0,
   });
+
   @override
   Widget build(BuildContext context) {
     if (!isLandscapeLayout(context)) {
@@ -257,7 +264,7 @@ class ResponsiveNavigationScaffold extends StatelessWidget {
         leading: const HelpMenuButton(),
         title: BetterText(text: title, size: landscape ? 22.0 : 22.0, weight: 700, colour: palette.textPrimary),
         actions: [
-          if (appBarActions != null) ...appBarActions!,
+          ...?appBarActions,
           const Padding(padding: EdgeInsets.only(right: 12.0), child: ProfileIconButton()),
         ],
       ),
@@ -968,4 +975,12 @@ String formatTimeString(String hhmm) {
 
 String formatDateTimeTime(DateTime dt) {
   return getTime(timeOfDay: TimeOfDay(hour: dt.hour, minute: dt.minute));
+}
+
+String formatEmbedded24HourTimes(String input) {
+  if (currentAccount.use24HourTime) return input;
+  return input.replaceAllMapped(
+    RegExp(r'\b([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[AP]M\b)', caseSensitive: false),
+    (m) => formatTimeString('${m.group(1)}:${m.group(2)}'),
+  );
 }
