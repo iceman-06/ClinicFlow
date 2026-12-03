@@ -106,24 +106,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
       body: StreamBuilder<List<Clinic>>(
         stream: FirestoreService.streamClinics(),
         builder: (context, clinicSnap) {
-          final clinics = clinicSnap.data ?? const <Clinic>[];
-          if (clinicSnap.connectionState == ConnectionState.waiting && clinics.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (clinics.isEmpty) {
-            return Center(
-              child: BetterText(
-                text: currentAccount.t('no_data_yet'),
-                size: 15.0,
-                colour: palette.textSecondary,
-              ),
-            );
-          }
-
+          final clinics = clinicSnap.data ?? sampleClinics;
           final activeClinicId = _selectedClinicIdOverride ??
               (currentAccount.clinicId.isNotEmpty
                   ? currentAccount.clinicId
-                  : clinics.first.id);
+                  : (clinics.isNotEmpty ? clinics.first.id : ''));
           final clinic = clinics.firstWhere(
             (c) => c.id == activeClinicId,
             orElse: () => clinics.first,
