@@ -203,7 +203,6 @@ class ResponsiveTwoColumn extends StatelessWidget {
     this.rightFlex = 1,
     this.gap = 24.0,
   });
-
   @override
   Widget build(BuildContext context) {
     if (!isLandscapeLayout(context)) {
